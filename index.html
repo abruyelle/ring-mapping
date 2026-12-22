@@ -150,6 +150,7 @@
       <button class="btn" type="button" data-m3d="inside" data-i18n="m3d.inside"></button>
       <button class="btn" type="button" data-m3d="ar" data-i18n="m3d.ar"></button>
       <button class="btn primary ar-only" id="arFreeze" type="button"></button>
+      <button class="btn ar-only" id="arReset" type="button" data-i18n="ar.reset"></button>
       <label class="btn ar-only"><span data-i18n="ar.file"></span><input id="arFile" type="file" accept="image/*" class="vh"></label>
     </div>
     <div class="tools" role="group" data-i18n-aria="aria.tool">
@@ -163,7 +164,7 @@
     </div>
   </div>
   <div class="v3d-main">
-    <div class="v3d-view"><video id="arVideo" playsinline muted hidden></video><img id="arStill" alt="" hidden><canvas id="c3d"></canvas><p class="v3d-help" id="v3dHelp"></p></div>
+    <div class="v3d-view"><video id="arVideo" playsinline muted hidden></video><img id="arStill" alt="" hidden><canvas id="c3d"></canvas><canvas id="arPins"></canvas><p class="v3d-help" id="v3dHelp"></p></div>
     <div id="side3d"></div>
   </div>
 </section>
