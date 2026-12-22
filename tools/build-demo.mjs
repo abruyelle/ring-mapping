@@ -10,7 +10,7 @@ const root = join(import.meta.dirname, '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
 const inlineSafe = (s) => s.replace(/<\/script/gi, '<\\/script');
 
-const MODULES = ['js/geometry.js', 'js/i18n.js', 'js/config.js', 'js/rfr.js', 'js/project.js', 'tools/demo-store.js', 'js/draw.js', 'js/report.js', 'js/app.js'];
+const MODULES = ['js/geometry.js', 'js/i18n.js', 'js/config.js', 'js/rfr.js', 'js/project.js', 'tools/demo-store.js', 'js/draw.js', 'js/report.js', 'js/pose.js', 'js/app.js'];
 const names = [];
 const bodies = MODULES.map((file) => {
   let src = read(file);
