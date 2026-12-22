@@ -15,6 +15,18 @@ test('ouvrir puis enregistrer un projet le rend a l identique, identifiant compr
   assert.equal(back.id, 'ancien-id');
 });
 
+test('biseau saisi en pouces (projet en pieds) ou en mm (projet en metres), garde dans l unite du projet', () => {
+  const ft = draftOf({ ...fixture, unit: 'ft', keyTaper: 0.0625 });
+  assert.equal(ft.keyTaper, '0.75');
+  ft.keyTaper = '1.5';
+  assert.equal(buildProject(ft).keyTaper, 0.125);
+  const m = draftOf({ ...fixture, unit: 'm', keyTaper: 0.02 });
+  assert.equal(m.keyTaper, '20');
+  m.keyTaper = '25';
+  assert.equal(buildProject(m).keyTaper, 0.025);
+  assert.equal(normalizeProject(buildProject(draftOf({ ...fixture, keyTaper: 0.0625 }))).keyTaper, 0.0625);
+});
+
 test('le trace et ses unites survivent a l aller-retour', () => {
   const axis = { height: 9, coordScale: 3937 / 1200, points: [[0, 0, 0], [100, 50, -2], [200, 60, -4]] };
   const p = { ...fixture, axis, tunnels: fixture.tunnels.map((t) => ({ ...t, axisStart: 12, axisDir: -1 })) };

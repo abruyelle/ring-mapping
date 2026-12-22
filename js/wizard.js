@@ -33,7 +33,7 @@ const TXT = {
     'e.rfrCols': 'Les quatre colonnes du RFR doivent être renseignées.', 'e.rfrMissing': 'Colonnes absentes du fichier lu : {c}.', 'w.rfrNone': 'Aucun RFR lu : les noms de colonnes n’ont pas pu être vérifiés.',
     'e.axisPts': 'Le tracé doit contenir au moins 2 points.', 'w.axisStart': 'Tunnel {t} : sans abscisse de départ, il n’apparaîtra pas en 3D.',
     'e.final': 'Le fichier ne passe pas le contrôle de l’app : {m}',
-    'lead.projet': 'Le nom donne l’identifiant du projet ; l’unité s’applique à toutes les longueurs (circonférence, biseau, largeurs). Le chaînage du guidage reste en mètres.',
+    'lead.projet': 'Le nom donne l’identifiant du projet ; l’unité s’applique aux longueurs (circonférence, largeurs) ; le biseau de clé se saisit en pouces (projet en pieds) ou en mm (projet en mètres). Le chaînage du guidage reste en mètres.',
     'f.name': 'Nom du projet', 'f.unit': 'Unité des longueurs', 'u.ft': 'Pieds US (ft)', 'u.m': 'Mètres (m)', 'f.id': 'Identifiant du projet : {id}',
     'f.idKept': 'Identifiant du projet : {id} (conservé, pour garder les données déjà relevées)',
     'lead.anneau': 'Les angles se comptent depuis la crown, dans le sens horaire vu face à l’avancement. La clé est le premier segment de la liste ; les autres suivent dans l’ordre où ils sont posés autour de l’anneau.',
@@ -92,7 +92,7 @@ const TXT = {
     'e.rfrCols': 'All four RFR columns must be filled in.', 'e.rfrMissing': 'Columns missing from the file read: {c}.', 'w.rfrNone': 'No RFR read: column names could not be checked.',
     'e.axisPts': 'The alignment needs at least 2 points.', 'w.axisStart': 'Tunnel {t}: without a start position it will not appear in 3D.',
     'e.final': 'The file fails the app check: {m}',
-    'lead.projet': 'The name gives the project id; the unit applies to every length (circumference, taper, widths). Guidance chainage stays in meters.',
+    'lead.projet': 'The name gives the project id; the unit applies to lengths (circumference, widths); the key taper is entered in inches (feet project) or mm (meter project). Guidance chainage stays in meters.',
     'f.name': 'Project name', 'f.unit': 'Length unit', 'u.ft': 'US feet (ft)', 'u.m': 'Meters (m)', 'f.id': 'Project id: {id}',
     'f.idKept': 'Project id: {id} (kept, so data already recorded stays linked)',
     'lead.anneau': 'Angles are measured from the crown, clockwise facing the drive direction. The key is the first segment in the list; the others follow in the order they sit around the ring.',
@@ -139,6 +139,10 @@ const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toLocaleString(prefs.lang === 
 export const slug = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 const fileName = (name) => `${(name || 'projet').replace(/[^\w -]+/g, '_')}.ringproject.json`;
 const DEFAULT_RFR = { ring: 'AnnNum', pm: 'PM', keyProposed: 'CleOpt', key: 'ClePil' };
+// Le biseau se saisit en petite unite (pouces pour un projet en pieds, mm en metres) ; le fichier le garde dans l'unite du projet.
+const SMALL = { ft: 12, m: 1000 };
+const smallUnit = (u) => (u === 'm' ? 'mm' : 'in');
+const taperOf = (D) => (num(D.keyTaper) ?? 0) / SMALL[D.unit];
 
 export function blankDraft() {
   return {
@@ -157,7 +161,7 @@ export function draftOf(p, name = '') {
   const m = Math.abs(sc - 1 / FT_PER_M) < 1e-6;
   return {
     ...blankDraft(), id: p.id ?? null, name: p.name ?? '', unit: p.unit === 'm' ? 'm' : 'ft',
-    circumference: String(p.circumference ?? ''), keyTaper: String(p.keyTaper ?? 0), keyPositions: String(p.keyPositions ?? 12),
+    circumference: String(p.circumference ?? ''), keyTaper: String(+((p.keyTaper ?? 0) * SMALL[p.unit === 'm' ? 'm' : 'ft']).toFixed(6)), keyPositions: String(p.keyPositions ?? 12),
     segments: (p.segments ?? []).map((s) => ({ name: String(s.name), deg: String(s.deg) })),
     types: Object.entries(p.ringTypes ?? {}).map(([code, v]) => ({ code, material: MATS.includes(v.material) ? v.material : 'other', width: String(v.width) })),
     tunnels: (p.tunnels ?? []).map((t) => ({
@@ -198,7 +202,7 @@ export function buildProject(D) {
   const withAxis = !!D.axisSrc;
   return {
     format: FORMAT, version: 1, id: projectId(D) || 'projet', name: D.name.trim(), unit: D.unit,
-    circumference: num(D.circumference), keyTaper: num(D.keyTaper) ?? 0, keyPositions: num(D.keyPositions),
+    circumference: num(D.circumference), keyTaper: taperOf(D), keyPositions: num(D.keyPositions),
     segments: D.segments.map((s) => ({ name: s.name.trim(), deg: num(s.deg) })),
     ringTypes,
     tunnels: D.tunnels.map((t) => ({
@@ -234,7 +238,7 @@ export function check(D, otherIds = []) {
   if (segs.some((s) => !(num(s.deg) > 0))) E(1, 'e.segDeg');
   const sum = segs.reduce((a, s) => a + (num(s.deg) || 0), 0);
   if (Math.abs(sum - 360) > 0.01) E(1, 'e.segSum', { s: fmt(sum, 2) });
-  if (circ > 0 && taper > circ * 0.05) W(1, 'w.taper');
+  if (circ > 0 && taper / SMALL[D.unit] > circ * 0.05) W(1, 'w.taper');
   const b = D.base;
   if (b && (b.unit !== D.unit || b.circumference !== circ || b.keyPositions !== kp
     || JSON.stringify(b.segments) !== JSON.stringify(segs.map((s) => ({ name: s.name.trim(), deg: num(s.deg) }))))) W(1, 'w.geo');
@@ -548,7 +552,7 @@ export class Wizard {
       return `<h2>${w('s.anneau')}</h2><p class="wz-lead">${w('lead.anneau')}</p>
         <div class="wz-grid4">
           ${this.field(w('f.circ', { u }), 'circumference', D.circumference, { num: 1 })}
-          ${this.field(w('f.taper', { u }), 'keyTaper', D.keyTaper, { num: 1, hint: w('h.taper') })}
+          ${this.field(w('f.taper', { u: smallUnit(u) }), 'keyTaper', D.keyTaper, { num: 1, hint: w('h.taper') })}
           ${this.field(w('f.keys'), 'keyPositions', D.keyPositions, { num: 1, hint: w('h.keys') })}
           <label class="f">${w('f.diam')}<input id="wz-diam" class="num" readonly value="${circ ? fmt(circ / Math.PI, 3) + ' ' + u : '–'}"></label>
         </div>
@@ -685,7 +689,7 @@ export class Wizard {
       h += `<h3>${w('pv.ring')}</h3><div id="wz-ringBox">${ringSVG(D)}</div>
         <label class="f">${w('pv.key')}<input id="wz-pvKey" type="range" min="1" max="${kp}" value="${Math.min(D.previewKey, kp)}"></label>
         <p class="wz-legend"><span><i style="background:var(--accent)"></i>${w('lg.key')}</span><span><i style="background:var(--seg-b)"></i>${w('lg.near')}</span><span><i style="background:var(--seg)"></i>${w('lg.other')}</span></p>
-        <dl class="kv"><dt>${w('pv.taper')}</dt><dd>${num(D.keyTaper) ? esc(w('pv.taperV', { v: `${fmt(num(D.keyTaper), 3)} ${D.unit}` })) : w('pv.none')}</dd>
+        <dl class="kv"><dt>${w('pv.taper')}</dt><dd>${num(D.keyTaper) ? esc(w('pv.taperV', { v: `${fmt(num(D.keyTaper), 3)} ${smallUnit(D.unit)}` })) : w('pv.none')}</dd>
         <dt>${w('pv.dev')}</dt><dd>${num(D.circumference) ? `${fmt(num(D.circumference), 3)} ${D.unit}` : '–'}</dd></dl>`;
     } else if (id === 'types' || id === 'tunnels') {
       h += `<h3>${w('pv.plan')}</h3>`;
