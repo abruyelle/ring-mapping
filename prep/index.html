@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ring Mapping Préparation</title>
+<meta name="theme-color" content="#1F2A33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="wizard.css">
+<link rel="stylesheet" href="prep.css">
+<script src="../lib/xlsx.mini.min.js" defer></script>
+<script type="module" src="prep.js"></script>
+</head>
+<body>
+<div class="wrap" id="prep">
+  <header class="top">
+    <div>
+      <h1><span id="title">Ring Mapping</span> <span class="pp-tag" data-i18n="prep.tag"></span></h1>
+      <p class="note" data-i18n="prep.note"></p>
+    </div>
+    <div class="topctl">
+      <div class="prefs">
+        <select id="project" data-i18n-aria="p.title"></select>
+        <button class="btn" id="bNew" type="button" data-i18n="p.new"></button>
+        <button class="btn" id="bEdit" type="button" data-i18n="p.edit"></button>
+        <label class="btn"><span data-i18n="p.importShort"></span><input id="pImport" type="file" accept=".json,application/json" class="vh"></label>
+        <select id="lang" data-i18n-aria="pref.lang"><option value="fr">Français</option><option value="en">English</option></select>
+        <select id="unit" data-i18n-aria="pref.unit"><option value="ft" data-i18n="unit.ft"></option><option value="m" data-i18n="unit.m"></option></select>
+      </div>
+    </div>
+  </header>
+
+  <section class="panel pp-empty" id="welcome" hidden>
+    <h2 data-i18n="prep.welcome"></h2>
+    <p class="empty" data-i18n="prep.welcomeHelp"></p>
+    <div class="switch">
+      <button class="btn primary" id="bCreate" type="button" data-i18n="p.create"></button>
+      <label class="btn"><span data-i18n="p.import"></span><input id="pImport2" type="file" accept=".json,application/json" class="vh"></label>
+    </div>
+  </section>
+
+  <div id="board" hidden>
+    <section class="panel">
+      <div class="tablehead">
+        <h2 data-i18n="prep.tunnels"></h2>
+        <p class="empty small" data-i18n="prep.rfrHelp"></p>
+      </div>
+      <div class="tablewrap"><table class="pp-table"><thead><tr>
+        <th data-i18n="x.tunnel"></th><th data-i18n="stat.rings"></th><th data-i18n="stat.front"></th><th data-i18n="prep.lastRing"></th>
+        <th data-i18n="prep.defects"></th><th data-i18n="prep.rfrCol"></th><th data-i18n="prep.reports"></th>
+      </tr></thead><tbody id="tunRows"></tbody></table></div>
+    </section>
+
+    <div class="pp-cols">
+      <section class="panel box">
+        <h2 data-i18n="prep.toField"></h2>
+        <p class="empty small" data-i18n="prep.toFieldHelp"></p>
+        <label class="f who"><span data-i18n="exp.author"></span> <input id="author" autocomplete="name"></label>
+        <div class="switch">
+          <button class="btn primary" id="bSend" type="button" data-i18n="exp.sendField"></button>
+          <button class="btn" id="bProjectFile" type="button" data-i18n="prep.projectFile"></button>
+        </div>
+        <p class="empty small" id="lastSent"></p>
+      </section>
+
+      <section class="panel box" id="dropZone">
+        <h2 data-i18n="prep.fromField"></h2>
+        <p class="empty small" data-i18n="prep.fromFieldHelp"></p>
+        <div class="switch">
+          <label class="btn primary"><span data-i18n="prep.receive"></span><input id="receive" type="file" accept=".json,application/json" multiple class="vh"></label>
+          <button class="btn" id="bBackup" type="button" data-i18n="exp.backup"></button>
+        </div>
+        <ul class="pp-log" id="history"></ul>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="tablehead">
+        <h2 data-i18n="prep.recent"></h2>
+      </div>
+      <div class="tablewrap"><table><thead><tr>
+        <th data-i18n="prep.changed"></th><th data-i18n="x.tunnel"></th><th data-i18n="col.ring"></th><th data-i18n="col.type"></th><th data-i18n="col.severity"></th>
+        <th data-i18n="col.status"></th><th data-i18n="col.photos"></th><th data-i18n="col.by"></th><th data-i18n="col.note"></th>
+      </tr></thead><tbody id="recent"></tbody></table></div>
+    </section>
+
+    <section class="panel pp-danger">
+      <p class="empty small helpline"><span data-i18n="prep.help"></span> <span id="version"></span></p>
+      <button class="btn danger" id="bDelete" type="button" data-i18n="prep.delete"></button>
+    </section>
+  </div>
+</div>
+
+<section id="wiz" hidden></section>
+<div id="report" class="report"></div>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

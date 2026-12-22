@@ -24,8 +24,7 @@
       <div class="switch" id="tunnels" role="group" data-i18n-aria="aria.tunnel"></div>
       <div class="prefs" data-s="data">
       <select id="project" aria-label="Project"></select>
-      <button class="btn" id="bProject" type="button" data-i18n="p.edit"></button>
-      <button class="btn" id="bNewProject" type="button" data-i18n="p.new"></button>
+      <button class="btn" id="bNewProject" type="button" data-i18n="p.importShort"></button>
       <select id="lang" data-i18n-aria="pref.lang"><option value="fr">Français</option><option value="en">English</option></select>
       <select id="unit" data-i18n-aria="pref.unit"><option value="ft" data-i18n="unit.ft"></option><option value="m" data-i18n="unit.m"></option></select>
       </div>
@@ -123,10 +122,11 @@
   <section class="panel exports" data-s="data">
     <label class="f who"><span data-i18n="exp.author"></span> <input id="author" autocomplete="name"></label>
     <div class="switch">
+      <button class="btn primary" id="bSend" type="button" data-i18n="exp.sendOffice"></button>
+      <label class="btn"><span data-i18n="exp.restore"></span><input id="restore" type="file" accept=".json,application/json" class="vh"></label>
       <button class="btn" id="bPrint" type="button" data-i18n="exp.pdf"></button>
       <button class="btn" id="bExcel" type="button" data-i18n="exp.excel"></button>
       <button class="btn" id="bBackup" type="button" data-i18n="exp.backup"></button>
-      <label class="btn"><span data-i18n="exp.restore"></span><input id="restore" type="file" accept=".json" class="vh"></label>
     </div>
     <p class="empty small helpline"><span data-i18n="exp.help"></span> <span id="version"></span></p>
   </section>
@@ -174,23 +174,12 @@
 <dialog id="projDlg">
   <div class="box">
     <h2 data-i18n="p.title"></h2>
-    <label class="f"><span data-i18n="p.import"></span> <input id="pImport" type="file" accept=".json"></label>
-    <label class="f"><span data-i18n="p.name"></span> <input id="pName"></label>
-    <div class="row4">
-      <label class="f"><span data-i18n="p.unit"></span> <select id="pUnit"><option value="ft" data-i18n="unit.ft"></option><option value="m" data-i18n="unit.m"></option></select></label>
-      <label class="f"><span data-i18n="p.circ"></span> <input id="pCirc" inputmode="decimal"></label>
-      <label class="f"><span data-i18n="p.taper"></span> <input id="pTaper" inputmode="decimal"></label>
-      <label class="f"><span data-i18n="p.keys"></span> <input id="pKeys" inputmode="numeric"></label>
-    </div>
-    <label class="f"><span data-i18n="p.segs"></span> <input id="pSegs"></label>
-    <label class="f"><span data-i18n="p.types"></span> <textarea id="pTypes" rows="4"></textarea></label>
-    <label class="f"><span data-i18n="p.tunnels"></span> <textarea id="pTunnels" rows="4"></textarea></label>
+    <label class="f"><span data-i18n="p.import"></span> <input id="pImport" type="file" accept=".json,application/json"></label>
+    <p class="empty small" data-i18n="p.pcOnly"></p>
     <p class="error" id="pErr" role="alert"></p>
     <div class="switch">
-      <button class="btn primary" id="pSave" type="button" data-i18n="p.save"></button>
-      <button class="btn" id="pCancel" type="button" data-i18n="p.cancel"></button>
-      <button class="btn" id="pExport" type="button" data-i18n="p.export"></button>
       <button class="btn danger" id="pDelete" type="button" data-i18n="p.delete"></button>
+      <button class="btn" id="pCancel" type="button" data-i18n="p.cancel"></button>
     </div>
   </div>
 </dialog>

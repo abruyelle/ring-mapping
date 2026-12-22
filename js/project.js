@@ -63,8 +63,13 @@ export function normalizeProject(raw) {
     circumference, keyTaper, keyPositions, segments, ringTypes, tunnels,
     rfr: { ...TEMPLATE.rfr, ...raw.rfr },
     ...(raw.axis?.points?.length > 1 ? { axis: cleanAxis(raw.axis) } : {}),
+    // Date de la derniere modification : la version la plus recente du projet l'emporte a la fusion.
+    ...(isDate(raw.updatedAt) ? { updatedAt: raw.updatedAt } : {}),
   };
 }
+
+// Projet a garder entre celui de l'appareil et celui d'un fichier recu.
+export const newerProject = (incoming, local) => (!local || (incoming.updatedAt ?? '') > (local.updatedAt ?? '') ? incoming : local);
 
 function cleanAxis(a) {
   const ok = Array.isArray(a.points) && a.points.every((p) => Array.isArray(p) && p.length >= 3 && p.every(Number.isFinite));
@@ -102,32 +107,3 @@ export function cleanImport(data, project) {
     - rings.length - defects.length - photos.length - meta.length;
   return { rings, defects, photos, meta, rejected };
 }
-
-// Champs texte de l'ecran Projet.
-export const segmentsText = (p) => p.segments.map((s) => `${s.name}:${s.deg}`).join(', ');
-export const typesText = (p) => Object.entries(p.ringTypes).map(([k, v]) => `${k} ${v.material} ${v.width}`).join('\n');
-export const tunnelsText = (p) => p.tunnels
-  .map((t) => [t.id, t.name, t.total, t.offsetM ?? '', t.plan.map(([a, b]) => `${a}:${b}`).join(' ')].join(' | ')).join('\n');
-
-const lines = (s) => s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-
-export const parseSegments = (s) => s.split(',').map((x) => x.trim()).filter(Boolean).map((x) => {
-  const [name, deg] = x.split(':');
-  return { name, deg };
-});
-
-export function parseTypes(s) {
-  const out = {};
-  for (const l of lines(s)) {
-    const [k, material, width] = l.split(/\s+/);
-    if (!k || width === undefined) throw new Error('err.types');
-    out[k] = { material, width };
-  }
-  return out;
-}
-
-export const parseTunnels = (s) => lines(s).map((l) => {
-  const [id, name, total, offsetM, plan] = l.split('|').map((x) => x.trim());
-  if (!plan) throw new Error('err.tunnels');
-  return { id, name, total, offsetM, plan: plan.split(/\s+/).map((x) => x.split(':')) };
-});

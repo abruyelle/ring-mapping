@@ -3,9 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AxisPath, Layout, clock, crackLength, fmtLen, fmtStation, makeGeometry, toFt } from '../js/geometry.js';
 import { mergeRFR, parseRFR, stationFt } from '../js/rfr.js';
-import {
-  TEMPLATE, cleanImport, normalizeProject, parseSegments, parseTunnels, parseTypes, segmentsText, tunnelsText, typesText,
-} from '../js/project.js';
+import { TEMPLATE, cleanImport, newerProject, normalizeProject } from '../js/project.js';
 
 const fixture = normalizeProject(JSON.parse(readFileSync(new URL('./fixture.project.json', import.meta.url), 'utf8')));
 const geo = makeGeometry(fixture);
@@ -153,11 +151,17 @@ test('fichier projet : erreurs lisibles', () => {
   assert.throws(() => normalizeProject({ ...fixture, tunnels: [{ id: 'W', name: 'W', total: 5, plan: [[1, 'Z']] }] }), /err.tunnels/);
 });
 
-test('ecran projet : aller-retour texte', () => {
-  const back = normalizeProject({
-    ...fixture, segments: parseSegments(segmentsText(fixture)), ringTypes: parseTypes(typesText(fixture)), tunnels: parseTunnels(tunnelsText(fixture)),
-  });
-  assert.deepEqual(back, fixture);
+test('projet recu : la version modifiee le plus recemment l emporte', () => {
+  const old = normalizeProject({ ...fixture, updatedAt: '2026-12-01T10:00:00.000Z' });
+  const neu = normalizeProject({ ...fixture, name: 'Renomme', updatedAt: '2026-12-22T10:00:00.000Z' });
+  assert.equal(newerProject(neu, old), neu);
+  assert.equal(newerProject(old, neu), old.updatedAt > neu.updatedAt ? old : neu);
+  assert.equal(newerProject(neu, fixture), neu, 'un projet sans date est plus ancien');
+  assert.equal(newerProject(fixture, undefined), fixture, 'projet inconnu : on le prend');
+  assert.equal(normalizeProject({ ...fixture, updatedAt: 'pas une date' }).updatedAt, undefined);
+});
+
+test('identifiant tire du nom', () => {
   assert.equal(normalizeProject({ ...TEMPLATE, name: 'Été 2027 / Lot A' }).id, 'ete-2027-lot-a');
 });
 

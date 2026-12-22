@@ -1,9 +1,11 @@
-// Parcours complet dans Edge, profil vierge : projet, import, annotation, fusion, exports, hors-ligne.
+// App Terrain, parcours complet dans Edge, profil vierge : import de projets, RFR, annotation, fusion, exports, hors-ligne.
+// L'app Preparation (prep/) a son propre parcours : tests/e2e-prep.mjs.
 // Lancer : PLAYWRIGHT_CORE=<chemin de playwright-core> node tests/e2e.mjs <sortie> <fichier projet> <fichier RFR>
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const require = createRequire(process.env.PLAYWRIGHT_CORE + '/');
 const { chromium } = require('playwright-core');
@@ -24,22 +26,28 @@ const statText = () => page.textContent('#stats');
 const rowCount = (n, p = page) => p.waitForFunction((c) => document.querySelectorAll('#rows tr[data-id]').length === c, n);
 
 try {
-  // Premier lancement : l'ecran Projet s'ouvre, avec messages d'erreur clairs.
+  // Un second projet, fabrique ici a partir du premier : autre identifiant, autre nom, 1000 anneaux.
+  const base = JSON.parse(await readFile(projectFile, 'utf8'));
+  const second = { ...base, id: 'chantier-test', name: 'Chantier test', tunnels: [{ ...base.tunnels[0], id: 'T1', name: 'Tunnel 1', total: 1000 }] };
+  delete second.axis;
+  delete second.tunnels[0].axisStart;
+  await writeFile(join(out, 'projet-2.ringproject.json'), JSON.stringify(second));
+
+  // Premier lancement : l'ecran Projet s'ouvre. Les projets se preparent dans l'app Preparation.
   await page.goto(URL_APP);
   await page.waitForSelector('#projDlg[open]');
-  await page.click('#pSave');
-  assert.match(await page.textContent('#pErr'), /nom/);
-  await page.fill('#pName', 'Chantier test');
-  await page.fill('#pSegs', 'K:60, A:60');
-  await page.click('#pSave');
-  assert.match(await page.textContent('#pErr'), /360/);
-  await page.fill('#pSegs', 'K:90, A:90, B:90, C:90');
-  await page.click('#pSave');
+  assert.match(await page.textContent('#projDlg'), /Préparation/);
+  assert.equal(await page.locator('#pCancel').isVisible(), false, 'rien a annuler sans projet');
+  assert.equal(await page.locator('#pDelete').isVisible(), false);
+  assert.equal(await page.locator('#pCreate, #bProject, #wiz').count(), 0, 'pas de creation de projet dans l app terrain');
+  await page.setInputFiles('#pImport', join(out, 'projet-2.ringproject.json'));
+  await page.waitForFunction(() => !document.querySelector('#projDlg').open);
   await page.waitForFunction(() => document.querySelector('#stats b')?.textContent.includes('/ 1000'));
   assert.match(await statText(), /0 \/ 1000/);
 
   // Deuxieme projet par fichier.
   await page.click('#bNewProject');
+  assert.ok(await page.locator('#pDelete').isVisible(), 'un projet ouvert peut etre retire');
   await page.setInputFiles('#pImport', projectFile);
   await page.waitForFunction(() => !document.querySelector('#projDlg').open);
   await page.waitForFunction(() => document.querySelector('#stats b').textContent.includes('/') && !document.querySelector('#stats b').textContent.includes('1000'));
@@ -85,7 +93,29 @@ try {
   await rowCount(2, p2);
   await p2.setInputFiles('#restore', join(out, 'data-apres.json'));
   await rowCount(1, p2);
+
+  // Le bureau modifie le projet et envoie un paquet (fabrique ici) : l'appareil recoit le projet a jour.
+  const pkt = JSON.parse(await readFile(join(out, 'data-apres.json'), 'utf8'));
+  pkt.kind = 'to-field';
+  pkt.photos = [];
+  pkt.project = { ...pkt.project, updatedAt: new Date().toISOString() };
+  pkt.project.tunnels = pkt.project.tunnels.map((t, i) => (i ? t : { ...t, name: t.name + ' (modifié)' }));
+  await writeFile(join(out, 'paquet-terrain.json'), JSON.stringify(pkt));
+  await p2.setInputFiles('#restore', join(out, 'paquet-terrain.json'));
+  await p2.waitForFunction(() => document.querySelector('#toast').textContent.includes('Projet mis à jour'));
+  assert.match(await p2.textContent('#tunnels'), /\(modifié\)/);
+  await rowCount(1, p2);
+  // Un appareil neuf demarre directement avec ce paquet : il contient le projet.
   await other.close();
+  const neuf = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+  const fresh = await neuf.newPage();
+  await fresh.goto(URL_APP);
+  await fresh.waitForSelector('#projDlg[open]');
+  await fresh.setInputFiles('#pImport', join(out, 'paquet-terrain.json'));
+  await fresh.waitForFunction(() => !document.querySelector('#projDlg').open);
+  await rowCount(1, fresh);
+  assert.match(await fresh.textContent('#tunnels'), /\(modifié\)/);
+  await neuf.close();
 
   // Langue, unites et rechargement.
   await page.selectOption('#lang', 'en');
@@ -124,6 +154,7 @@ try {
   const p = await phone.newPage();
   await p.goto(URL_APP);
   await p.waitForSelector('#projDlg[open]');
+  assert.ok(await p.locator('#projDlg [data-i18n="p.pcOnly"]').isVisible());
   await p.setInputFiles('#pImport', projectFile);
   await p.waitForFunction(() => !document.querySelector('#projDlg').open);
   await p.waitForTimeout(200);
@@ -157,6 +188,24 @@ try {
   assert.ok(await p.locator('#dG').isVisible(), 'fiche visible apres un releve');
   assert.ok(await noOverflow(), 'debordement ecran anneaux');
   await p.screenshot({ path: join(out, '4-tel-anneaux.png') });
+
+  // Envoi au PC : la premiere fois la photo part, la suivante seulement ce qui est nouveau.
+  await p.setInputFiles('#dPhoto', 'icon-192.png');
+  await p.waitForFunction(() => document.querySelectorAll('#dThumbs img').length === 1);
+  const sendOffice = async (photos) => {
+    await p.click('#tabs [data-screen="data"]');
+    assert.equal(await p.textContent('#bSend'), 'Envoyer au bureau');
+    await p.click('#bSend');
+    await p.waitForSelector('#sendDlg[open]');
+    assert.match(await p.textContent('#sendInfo'), new RegExp(`${photos} photo`));
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click('#sendSave')]);
+    await d.saveAs(join(out, `paquet-pc-${photos}.json`));
+    await p.waitForSelector('#sendDlg', { state: 'hidden' });
+  };
+  await sendOffice(1);
+  await p.screenshot({ path: join(out, '4-tel-donnees-envoi.png') });
+  await sendOffice(0);
+  await p.click('#tabs [data-screen="ring"]');
 
   const kept = await p.evaluate(() => document.getElementById('scroller').scrollLeft);
   await p.click('#tabs [data-screen="def"]');

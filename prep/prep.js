@@ -1,0 +1,307 @@
+// Ring Mapping Preparation : l'app du bureau (PC). Elle prepare les projets, importe le guidage RFR,
+// envoie les paquets aux telephones et tablettes, recoit et fusionne leurs releves, edite les rapports.
+// Meme code que l'app Terrain (../js), mais sa propre base sur l'appareil.
+import { useDatabase, store } from '../js/store.js';
+import { normalizeProject } from '../js/project.js';
+import { mergeRFR, parseRFR } from '../js/rfr.js';
+import { addStrings, applyI18n, prefs, t as tr } from '../js/i18n.js';
+import { buildReport, defectRow, exportExcel } from '../js/report.js';
+import { loadTunnelState } from '../js/tunnel.js';
+import { offerFile, packetFile, readJSON, receiveData, safeName } from '../js/exchange.js';
+import { Wizard } from '../js/wizard.js';
+import { FR, EN } from './strings.js';
+
+useDatabase('ring-mapping-prep');
+addStrings(FR, EN);
+
+const APP_VERSION = 'p1'; // garder en phase avec VERSION dans prep/sw.js
+const HISTORY = 40;
+const RECENT = 25;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+const message = (err) => (String(err.message).includes('.') && !err.message.includes(' ') ? tr(err.message) : err.message);
+const when = (iso) => (iso ? new Date(iso).toLocaleString(prefs.lang === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'short', timeStyle: 'short' }) : '–');
+
+let PROJECTS = [];
+let P = null;
+let TUNNELS = []; // etat de chaque tunnel du projet courant
+let author = '';
+
+// --- Messages --------------------------------------------------------------
+let toastTimer;
+function say(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), 4500);
+}
+
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// --- Projets ---------------------------------------------------------------
+async function saveProjects() {
+  await store.setMeta('projects', PROJECTS);
+}
+
+async function addProject(p) {
+  const i = PROJECTS.findIndex((x) => x.id === p.id);
+  if (i >= 0) PROJECTS[i] = p;
+  else PROJECTS.push(p);
+  await saveProjects();
+}
+
+async function loadProject(id) {
+  P = PROJECTS.find((p) => p.id === id) ?? PROJECTS[0] ?? null;
+  if (P) await store.setMeta('project', P.id);
+  await refresh();
+}
+
+async function refresh() {
+  $('welcome').hidden = !!P;
+  $('board').hidden = !P;
+  $('bEdit').hidden = !P;
+  $('project').hidden = !PROJECTS.length;
+  $('project').innerHTML = PROJECTS.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  if (!P) {
+    $('title').textContent = 'Ring Mapping';
+    return;
+  }
+  $('project').value = P.id;
+  $('title').textContent = P.name;
+  TUNNELS = await Promise.all(P.tunnels.map((t) => loadTunnelState(P, t)));
+  tunnelTable();
+  recentTable();
+  await history();
+  const sent = await store.getMeta('sentField-' + P.id);
+  $('lastSent').textContent = sent ? tr('prep.lastSent', { d: when(sent.at), r: sent.rings, f: sent.defects }) : tr('prep.neverSent');
+}
+
+function tunnelTable() {
+  $('tunRows').innerHTML = TUNNELS.map((T) => {
+    const built = T.lastRing;
+    const open = T.defects.filter((f) => f.stat === 'open').length;
+    const last = T.rings.get(built);
+    const pct = Math.round((100 * built) / T.total);
+    return `<tr>
+      <td><strong>${esc(T.name)}</strong> <span class="empty small">${esc(T.id)}</span></td>
+      <td class="r">${built} / ${T.total}<span class="pp-bar"><i style="width:${pct}%"></i></span></td>
+      <td class="r">${built ? esc(T.station(built)) : '–'}</td>
+      <td>${last ? esc([last.date, 'K' + last.key].filter(Boolean).join(' · ')) : '–'}</td>
+      <td class="r">${open} / ${T.defects.length}</td>
+      <td><label class="btn"><span>${tr('prep.rfrImport')}</span><input type="file" accept=".csv,text/csv" class="vh" data-rfr="${esc(T.id)}"></label>
+        <span class="empty small">${T.offsetM == null ? tr('prep.noOffset') : tr('pose.offset', { v: T.offsetM })}</span></td>
+      <td><div class="switch"><button class="btn" type="button" data-pdf="${esc(T.id)}">${tr('exp.pdf')}</button><button class="btn" type="button" data-xls="${esc(T.id)}">${tr('exp.excel')}</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function recentTable() {
+  const rows = TUNNELS.flatMap((T) => T.defects.map((f) => ({ f, T })))
+    .sort((a, b) => (b.f.updatedAt ?? '').localeCompare(a.f.updatedAt ?? ''))
+    .slice(0, RECENT);
+  $('recent').innerHTML = rows.length ? rows.map(({ f, T }) => {
+    const r = defectRow(f, T);
+    return `<tr><td>${esc(when(f.updatedAt))}</td><td>${esc(T.name)}</td><td>${r.rings}</td><td>${esc(r.type)}</td><td class="g${f.g}">${esc(r.severity)}</td>
+      <td>${esc(r.status)}</td><td>${r.photos || ''}</td><td>${esc(r.by)}</td><td>${esc(r.note)}</td></tr>`;
+  }).join('') : `<tr><td class="empty" colspan="9">${tr('prep.noDefects')}</td></tr>`;
+}
+
+async function history() {
+  const list = await store.getMeta('received-' + P.id, []);
+  $('history').innerHTML = list.length ? list.map((h) => `<li><span>${esc(h.by || tr('send.field'))} · ${tr('prep.logLine', { r: h.rings, d: h.defects, p: h.photos })}</span><time>${esc(when(h.at))}</time></li>`).join('')
+    : `<li class="empty">${tr('prep.noHistory')}</li>`;
+}
+
+// --- Assistant de projet ----------------------------------------------------
+const wizard = new Wizard($('wiz'), {
+  ids: () => PROJECTS.map((p) => p.id),
+  async save(raw) {
+    const p = normalizeProject(raw);
+    await addProject(p);
+    await loadProject(p.id);
+    say(tr('msg.projectSaved'));
+  },
+  async remove(id) {
+    return removeProject(PROJECTS.find((p) => p.id === id));
+  },
+  close: () => {},
+  notify: say,
+  loadDraft: () => store.getMeta('draft'),
+  saveDraft: (D) => store.setMeta('draft', D),
+});
+
+async function removeProject(p) {
+  if (!p || !confirm(tr('msg.confirmProject', { p: p.name }))) return false;
+  await store.deleteProject(p.id);
+  PROJECTS = PROJECTS.filter((x) => x.id !== p.id);
+  await saveProjects();
+  await loadProject(PROJECTS[0]?.id);
+  return true;
+}
+
+// --- Fichiers recus ---------------------------------------------------------
+// Fichier projet (cree ici ou ailleurs) ou paquet d'un appareil : reconnu a son contenu.
+async function receiveFiles(files) {
+  let last = null;
+  const notes = [];
+  for (const file of files) {
+    try {
+      const r = await receiveData(await readJSON(file), PROJECTS);
+      await addProject(r.project);
+      last = r.project.id;
+      if (r.kind === 'project') {
+        notes.push(tr('msg.projectSaved'));
+        continue;
+      }
+      const list = await store.getMeta('received-' + r.project.id, []);
+      list.unshift({ at: new Date().toISOString(), sentAt: r.sentAt, by: r.by, packet: r.packet, rings: r.rings, defects: r.defects, photos: r.photos, file: file.name });
+      await store.setMeta('received-' + r.project.id, list.slice(0, HISTORY));
+      notes.push(tr('prep.merged', { b: r.by || tr('send.field'), r: r.rings, d: r.defects, p: r.photos })
+        + (r.rejected ? ` ${tr('msg.rejected', { n: r.rejected })}` : ''));
+    } catch (err) {
+      notes.push(`${file.name} : ${err instanceof SyntaxError ? tr('err.notData') : message(err)}`);
+    }
+  }
+  if (last) await loadProject(last);
+  if (notes.length) say(notes.join(' · '));
+}
+
+$('receive').addEventListener('change', (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) receiveFiles(files);
+});
+
+const importProject = (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) receiveFiles(files);
+};
+$('pImport').addEventListener('change', importProject);
+$('pImport2').addEventListener('change', importProject);
+
+// Les fichiers recus (Quick Share, Teams, e-mail) se deposent sur la fenetre.
+window.addEventListener('dragover', (e) => {
+  if (!e.dataTransfer?.types.includes('Files')) return;
+  e.preventDefault(); // sinon le navigateur ouvre le fichier a la place de l'app
+  if ($('wiz').hidden) $('dropZone').classList.add('over');
+});
+window.addEventListener('dragleave', (e) => {
+  if (!e.relatedTarget) $('dropZone').classList.remove('over');
+});
+window.addEventListener('drop', (e) => {
+  $('dropZone').classList.remove('over');
+  const files = [...(e.dataTransfer?.files ?? [])];
+  if (!files.length) return;
+  e.preventDefault();
+  if ($('wiz').hidden) receiveFiles(files);
+});
+
+// --- Guidage RFR, rapports ---------------------------------------------------
+$('tunRows').addEventListener('change', async (e) => {
+  const input = e.target.closest('[data-rfr]');
+  if (!input) return;
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  const T = TUNNELS.find((x) => x.id === input.dataset.rfr);
+  try {
+    const parsed = parseRFR(await file.text(), P.rfr, P.keyPositions);
+    if (parsed.rings[parsed.rings.length - 1].n > T.total) throw new Error(tr('msg.rfrTooLong', { n: T.total }));
+    const m = mergeRFR([...T.rings.values()], parsed, T.key, new Date().toISOString());
+    await store.saveRings(m.rings);
+    if (parsed.offsetM != null) await store.setMeta('offset-' + T.key, parsed.offsetM);
+    await refresh();
+    say(`${T.name} : ${tr('msg.rfrRead', { n: m.rings.length, a: m.added })}${m.corrected.length ? tr('msg.rfrFixed', { n: m.corrected.length }) : ''}`);
+  } catch (err) {
+    say(message(err));
+  }
+});
+
+$('tunRows').addEventListener('click', async (e) => {
+  const pdf = e.target.closest('[data-pdf]');
+  const xls = e.target.closest('[data-xls]');
+  if (pdf) {
+    const T = TUNNELS.find((x) => x.id === pdf.dataset.pdf);
+    await buildReport($('report'), T, author);
+    await Promise.all([...document.querySelectorAll('#report img')].map((i) => i.decode().catch(() => {})));
+    window.print();
+  } else if (xls) {
+    exportExcel(TUNNELS.find((x) => x.id === xls.dataset.xls));
+  }
+});
+
+// --- Envois ------------------------------------------------------------------
+// Vers les appareils : projet, anneaux et defauts (sans photos, deja sur les appareils qui les ont prises).
+$('bSend').onclick = async () => {
+  const data = await store.exportProject(P, { kind: 'to-field', by: author });
+  const stamp = new Date().toTimeString().slice(0, 5).replace(':', '');
+  const file = packetFile(data, `${P.name} ${tr('send.toField')} ${today()} ${stamp}`);
+  const defects = data.defects.filter((f) => !f.deleted).length;
+  const sent = await offerFile(file, {
+    title: tr('send.titleField'),
+    info: tr('send.infoField', { s: (file.size / 1e6).toFixed(1), r: data.rings.length, d: defects }),
+  });
+  if (!sent) return;
+  await store.setMeta('sentField-' + P.id, { at: data.exportedAt, rings: data.rings.length, defects });
+  await refresh();
+  say(tr('msg.sent'));
+};
+
+$('bProjectFile').onclick = () => download(`${safeName(P.name)}.ringproject.json`, JSON.stringify(P, null, 2), 'application/json');
+
+$('bBackup').onclick = async () => {
+  const data = await store.exportProject(P, { by: author });
+  download(`${safeName(P.name)} ${tr('prep.office')} ${today()}.json`, JSON.stringify(data), 'application/json');
+  say(tr('msg.backup'));
+};
+
+// --- Commandes ---------------------------------------------------------------
+$('bNew').onclick = () => wizard.open(null);
+$('bCreate').onclick = () => wizard.open(null);
+$('bEdit').onclick = () => P && wizard.open(P);
+$('bDelete').onclick = () => removeProject(P);
+$('project').onchange = (e) => loadProject(e.target.value);
+$('author').onchange = (e) => {
+  author = e.target.value.trim();
+  store.setMeta('author', author);
+};
+$('lang').onchange = async (e) => {
+  prefs.lang = e.target.value;
+  await store.setMeta('lang', prefs.lang);
+  applyI18n();
+  if (!$('wiz').hidden) wizard.render();
+  await refresh();
+};
+$('unit').onchange = async (e) => {
+  prefs.unit = e.target.value;
+  await store.setMeta('unit', prefs.unit);
+  await refresh();
+};
+
+(async () => {
+  prefs.lang = await store.getMeta('lang', 'fr');
+  prefs.unit = await store.getMeta('unit', 'ft');
+  $('lang').value = prefs.lang;
+  $('unit').value = prefs.unit;
+  $('version').textContent = APP_VERSION;
+  applyI18n();
+  author = await store.getMeta('author', '');
+  $('author').value = author;
+  navigator.storage?.persist?.();
+  PROJECTS = await store.getMeta('projects', []);
+  await loadProject(await store.getMeta('project'));
+  if ('serviceWorker' in navigator) {
+    const updating = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => updating && say(tr('msg.updated', { v: APP_VERSION })));
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+  }
+})();

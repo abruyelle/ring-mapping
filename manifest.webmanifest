@@ -1,7 +1,9 @@
 {
   "name": "Ring Mapping",
   "short_name": "Ring Mapping",
+  "id": "./index.html",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#FFFFFF",

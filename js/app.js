@@ -1,18 +1,17 @@
-import { AxisPath, Layout, clock, crackLength, makeGeometry, toFt, wrapDeg } from './geometry.js';
-import { LEGACY_STATUS, STATUS, TYPES } from './config.js';
-import { mergeRFR, parseRFR, stationFt } from './rfr.js';
+import { clock, crackLength, wrapDeg } from './geometry.js';
+import { STATUS, TYPES } from './config.js';
+import { mergeRFR, parseRFR } from './rfr.js';
 import { store } from './store.js';
 import { drawStrip } from './draw.js';
-import { applyI18n, lenText, prefs, stationText, t as tr } from './i18n.js';
+import { applyI18n, lenText, prefs, t as tr } from './i18n.js';
 import { buildReport, defectRow, exportExcel, ringSpan, sortDefects } from './report.js';
 import { Ring3D, Tunnel3D } from './view3d.js';
 import { compressImage } from './photos.js';
 import { solvePose } from './pose.js';
-import {
-  FORMAT, TEMPLATE, cleanImport, normalizeProject, parseSegments, parseTunnels, parseTypes, segmentsText, tunnelsText, typesText,
-} from './project.js';
+import { loadTunnelState } from './tunnel.js';
+import { offerFile, packetFile, readJSON, receiveData } from './exchange.js';
 
-const APP_VERSION = 'v16'; // garder en phase avec VERSION dans sw.js
+const APP_VERSION = 'v18'; // garder en phase avec VERSION dans sw.js
 const AXIS = 76;
 const TOP = 34;
 const MAP_H = 400;
@@ -28,38 +27,6 @@ let T = null; // tunnel courant
 let R3 = null; // vue 3D, creee a la premiere ouverture
 let TUN = null; // tunnel 3D, cree a la premiere ouverture
 
-function tunnelState(project, cfg, rings, defects, offsetM) {
-  const geo = makeGeometry(project);
-  const types = project.ringTypes;
-  const widest = Math.max(...Object.values(types).map((x) => x.width));
-  const typeOf = (label) => ({ ...types[label], narrow: types[label].width < widest });
-  const widthOf = (label) => toFt(types[label].width, project.unit);
-  return {
-    ...cfg,
-    axis: project.axis && cfg.axisStart !== undefined ? { path: new AxisPath(project.axis), dir: cfg.axisDir } : null,
-    key: project.id + '/' + cfg.id,
-    projectName: project.name,
-    geo,
-    typeOf,
-    layout: new Layout(cfg.plan, cfg.total, widthOf),
-    rings: new Map(rings.map((r) => [r.n, r])),
-    defects,
-    offsetM: offsetM ?? cfg.offsetM,
-    get lastRing() {
-      return this.rings.size ? Math.max(...this.rings.keys()) : 0;
-    },
-    station(n) {
-      const r = this.rings.get(n);
-      if (r?.pm != null && this.offsetM != null) return stationText(stationFt(r.pm, this.offsetM));
-      const ref = [...this.rings.values()].find((q) => q.pm != null);
-      if (ref && this.offsetM != null) {
-        return stationText(stationFt(ref.pm, this.offsetM) + this.layout.start[n] - this.layout.start[ref.n]);
-      }
-      return '–';
-    },
-  };
-}
-
 async function loadProject(id) {
   P = PROJECTS.find((p) => p.id === id) ?? PROJECTS[0];
   await store.setMeta('project', P.id);
@@ -71,11 +38,7 @@ async function loadProject(id) {
 }
 
 async function loadTunnel(id) {
-  const cfg = P.tunnels.find((t) => t.id === id);
-  const key = P.id + '/' + id;
-  const defects = (await store.defects(key)).filter((f) => !f.deleted);
-  defects.forEach((f) => (f.stat = LEGACY_STATUS[f.stat] ?? f.stat));
-  T = tunnelState(P, cfg, await store.rings(key), defects, await store.getMeta('offset-' + key));
+  T = await loadTunnelState(P, P.tunnels.find((t) => t.id === id));
   S.ringSel = null;
   S.sel = null;
   S.moving = null;
@@ -1186,39 +1149,25 @@ new ResizeObserver(() => S.tun && TUN.resize()).observe(cT);
 const dlg = $('projDlg');
 const fileName = (p, suffix) => `${p.name.replace(/[^\w -]+/g, '_')}${suffix}`;
 
-function fillProjectForm(p) {
-  $('pName').value = p.name;
-  $('pUnit').value = p.unit;
-  $('pCirc').value = p.circumference;
-  $('pTaper').value = p.keyTaper;
-  $('pKeys').value = p.keyPositions;
-  $('pSegs').value = segmentsText(p);
-  $('pTypes').value = typesText(p);
-  $('pTunnels').value = tunnelsText(p);
+// Les projets se preparent dans l'app Preparation (PC). Ici on importe le fichier projet ou le paquet du bureau.
+function openProject() {
   $('pErr').textContent = '';
-}
-
-function readProjectForm() {
-  return normalizeProject({
-    ...(dlg.dataset.id ? { id: dlg.dataset.id, rfr: P?.rfr } : {}),
-    ...(dlg.dataset.id && P?.axis ? { axis: P.axis } : {}),
-    format: FORMAT, name: $('pName').value, unit: $('pUnit').value,
-    circumference: $('pCirc').value, keyTaper: $('pTaper').value, keyPositions: $('pKeys').value,
-    segments: parseSegments($('pSegs').value), ringTypes: parseTypes($('pTypes').value),
-    tunnels: parseTunnels($('pTunnels').value).map((t) => {
-      const old = dlg.dataset.id && P?.tunnels.find((x) => x.id === t.id);
-      return old?.axisStart === undefined ? t : { ...t, axisStart: old.axisStart, axisDir: old.axisDir };
-    }),
-  });
-}
-
-function openProject(p) {
-  dlg.dataset.id = p?.id ?? '';
-  fillProjectForm(p ?? TEMPLATE);
-  $('pDelete').hidden = !p;
-  $('pExport').hidden = !p;
   $('pCancel').hidden = !P;
+  $('pDelete').hidden = !P;
   dlg.showModal();
+}
+
+async function removeProject() {
+  if (!P || !confirm(tr('msg.confirmProject', { p: P.name }))) return;
+  await store.deleteProject(P.id);
+  PROJECTS = PROJECTS.filter((x) => x !== P);
+  await store.setMeta('projects', PROJECTS);
+  P = null;
+  T = null;
+  if (PROJECTS.length) {
+    dlg.close();
+    await loadProject(PROJECTS[0].id);
+  } else openProject();
 }
 
 async function addProject(p) {
@@ -1229,50 +1178,21 @@ async function addProject(p) {
   await loadProject(p.id);
 }
 
-$('pSave').onclick = async () => {
-  try {
-    const p = readProjectForm();
-    dlg.close();
-    await addProject(p);
-    say(tr('msg.projectSaved'));
-  } catch (err) {
-    $('pErr').textContent = message(err);
-  }
-};
 $('pCancel').onclick = () => dlg.close();
-$('pExport').onclick = () => {
-  try {
-    saveFile(fileName(readProjectForm(), '.ringproject.json'), JSON.stringify(readProjectForm(), null, 2), 'application/json');
-  } catch (err) {
-    $('pErr').textContent = message(err);
-  }
-};
-$('pDelete').onclick = async () => {
-  if (!confirm(tr('msg.confirmProject', { p: P.name }))) return;
-  await store.deleteProject(P.id);
-  PROJECTS = PROJECTS.filter((x) => x !== P);
-  await store.setMeta('projects', PROJECTS);
-  P = null;
-  T = null;
-  dlg.close();
-  if (PROJECTS.length) await loadProject(PROJECTS[0].id);
-  else openProject(null);
-};
+$('pDelete').onclick = removeProject;
+// Un nouvel appareil peut aussi demarrer avec le paquet envoye par le bureau : il contient le projet.
 $('pImport').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
   try {
-    const p = normalizeProject(JSON.parse(await file.text()));
+    await receiveFile(file);
     dlg.close();
-    await addProject(p);
-    say(tr('msg.projectSaved'));
   } catch (err) {
     $('pErr').textContent = err instanceof SyntaxError ? tr('err.notProject') : message(err);
   }
 });
-$('bProject').onclick = () => openProject(P);
-$('bNewProject').onclick = () => openProject(null);
+$('bNewProject').onclick = () => openProject();
 $('project').onchange = (e) => loadProject(e.target.value);
 
 // --- Actions -------------------------------------------------------------
@@ -1365,26 +1285,67 @@ $('bPrint').onclick = async () => {
 };
 $('bExcel').onclick = () => exportExcel(T);
 $('bBackup').onclick = async () => {
-  const data = await store.exportProject(P);
+  const data = await store.exportProject(P, { by: S.author });
   saveFile(fileName(P, ` ${S.author || 'data'} ${today()}.json`), JSON.stringify(data), 'application/json');
   say(tr('msg.backup'));
 };
+
+// --- Echanges avec le bureau ---------------------------------------------
+// Fichier recu, reconnu a son contenu : fichier projet, ou paquet du bureau qui porte aussi le projet.
+async function receiveFile(file) {
+  const r = await receiveData(await readJSON(file), PROJECTS);
+  await addProject(r.project);
+  if (r.kind === 'project') return say(tr('msg.projectSaved'));
+  say(tr('msg.restored', { r: r.rings, d: r.defects })
+    + (r.updated ? ` ${tr('msg.projectUpdated')}` : '')
+    + (r.rejected ? ` ${tr('msg.rejected', { n: r.rejected })}` : ''));
+}
+
 $('restore').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
   try {
-    const data = JSON.parse(await file.text());
-    if (data?.app !== 'ring-mapping' || !data.project) throw new Error('err.notData');
-    const project = normalizeProject(data.project);
-    const clean = cleanImport(data, project);
-    const n = await store.importData(clean);
-    await addProject(PROJECTS.find((p) => p.id === project.id) ?? project);
-    say(tr('msg.restored', { r: n.rings, d: n.defects }) + (clean.rejected ? ` ${tr('msg.rejected', { n: clean.rejected })}` : ''));
+    await receiveFile(file);
   } catch (err) {
     say(err instanceof SyntaxError ? tr('err.notData') : message(err));
   }
 });
+
+// Sur PC, un fichier recu se depose sur la fenetre.
+window.addEventListener('dragover', (e) => {
+  if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+});
+window.addEventListener('drop', async (e) => {
+  const file = e.dataTransfer?.files[0];
+  if (!file) return;
+  e.preventDefault();
+  try {
+    await receiveFile(file);
+    if (dlg.open) dlg.close();
+  } catch (err) {
+    say(err instanceof SyntaxError ? tr('err.notData') : message(err));
+  }
+});
+
+// Vers le bureau : anneaux, defauts, et seulement les photos nouvelles depuis le dernier envoi.
+$('bSend').onclick = async () => {
+  if (!P) return;
+  const since = await store.getMeta('sent-' + P.id, '');
+  const started = new Date().toISOString();
+  const data = await store.exportProject(P, { kind: 'to-office', photosSince: since, by: S.author });
+  const stamp = new Date().toTimeString().slice(0, 5).replace(':', '');
+  const file = packetFile(data, `${P.name} ${S.author || tr('send.field')} ${today()} ${stamp}`);
+  const sent = await offerFile(file, {
+    title: tr('send.titleOffice'),
+    info: tr('send.infoOffice', {
+      s: (file.size / 1e6).toFixed(1), r: data.rings.length, d: data.defects.filter((f) => !f.deleted).length, p: data.photos.filter((x) => !x.deleted).length,
+    }),
+  });
+  if (!sent) return;
+  await store.setMeta('sent-' + P.id, started);
+  say(tr('msg.sent'));
+};
 window.addEventListener('resize', resize);
 
 (async () => {

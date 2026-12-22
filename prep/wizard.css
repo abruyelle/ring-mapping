@@ -1,0 +1,57 @@
+/* Ecran projet guide */
+#wiz{position:fixed;inset:0;z-index:40;overflow:auto;background:var(--bg);--wz-type-u:#C9B458;--wz-sunk:#F6F7F8;--wz-tint:#FCE7DE;
+  padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 40px max(14px,env(safe-area-inset-left,0px))}
+body.wz-open{overflow:hidden}
+#wiz>*{max-width:1400px;margin-inline:auto}
+.wz-top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.wz-layout{display:grid;grid-template-columns:220px minmax(0,1fr) 360px;gap:12px;align-items:start}
+#wiz h3{font:700 16px var(--display);margin:0}
+#wiz .mono{font-family:var(--mono)}
+#wz-steps{list-style:none;margin:0;padding:6px;display:grid;gap:2px}
+#wz-steps button{width:100%;display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;text-align:left;background:none;border:0;border-radius:4px;padding:8px;cursor:pointer}
+#wz-steps button:hover{background:var(--wz-sunk)}
+#wz-steps button[aria-current="step"]{background:var(--fg);color:var(--bg)}
+.wz-n{font:600 13px var(--mono);width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center}
+.wz-st{font-size:12px;font-weight:600}
+.wz-st.ok{color:var(--lip)}.wz-st.err{color:var(--crack)}.wz-st.warn{color:var(--other)}.wz-st.opt{color:var(--muted);font-weight:400}
+#wz-steps button[aria-current="step"] .wz-st{color:inherit}
+#wz-form{padding:16px 18px;display:grid;gap:16px}
+#wz-preview{padding:14px;display:grid;gap:12px}
+#wz-preview h3{font:600 13px var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+#wz-preview svg{display:block;width:100%;height:auto}
+.wz-lead{color:var(--muted);max-width:68ch;margin:0}
+.wz-grid2,.wz-grid4{display:grid;gap:10px;align-items:start}
+.wz-grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wz-grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#wiz label.f{grid-template-rows:minmax(2.4em,auto) auto auto;align-content:start}
+#wiz label.f .hint{font-size:12px}
+#wiz input:not([type=range]):not([type=file]),#wiz select,#wiz textarea{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-height:38px;width:100%;min-width:0}
+#wiz input[readonly]{background:var(--wz-sunk);color:var(--muted)}
+#wiz textarea{font-family:var(--mono);font-size:13px;resize:vertical}
+#wiz input.num{font-family:var(--mono);text-align:right}
+#wiz .btn:disabled{opacity:.45;cursor:default}
+.wz-tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
+#wiz table{min-width:0;font-size:14px}
+#wiz th{font:600 12px var(--body);text-transform:none;letter-spacing:0;background:var(--wz-sunk);white-space:nowrap;padding:5px 8px}
+#wiz td{padding:5px 8px;vertical-align:middle}
+#wiz tr:last-child td{border-bottom:0}
+#wiz td input,#wiz td select{min-height:32px;padding:3px 6px}
+#wiz td.c{text-align:center}
+#wiz td.r,#wiz th.r{text-align:right;font-family:var(--mono)}
+#wiz .hl{background:var(--wz-tint)}
+.wz-acts{white-space:nowrap}
+.wz-sum{font:600 14px var(--mono)}
+.wz-msgs{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.wz-msgs li{border-radius:4px;padding:6px 10px;font-size:14px}
+.wz-msgs .err{background:#FBE6E9;color:var(--crack)}
+.wz-msgs .warn{background:#FBF3DC;color:var(--other)}
+.wz-card{border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px;background:var(--wz-sunk)}
+.wz-card p{margin:0}
+.wz-card-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.wz-paste{display:grid;gap:8px;margin-top:8px}
+#wiz details summary{cursor:pointer;font-weight:600;font-size:14px}
+.wz-nav{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.wz-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:0}
+.wz-legend i{display:inline-block;width:16px;height:10px;border:1px solid var(--seg-line);margin-right:5px;vertical-align:-1px}
+.wz-json{margin:0;max-height:420px;overflow:auto;background:var(--wz-sunk);border:1px solid var(--line);border-radius:4px;padding:10px;font:12px/1.45 var(--mono);white-space:pre}
+@media (max-width:1180px){.wz-layout{grid-template-columns:200px minmax(0,1fr)}#wz-preview{grid-column:2}}

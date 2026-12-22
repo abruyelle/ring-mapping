@@ -34,7 +34,13 @@ const FR = {
   'col.ring': 'Anneau', 'col.station': 'Station', 'col.segment': 'Segment', 'col.position': 'Position', 'col.type': 'Type',
   'col.severity': 'Gravité', 'col.length': 'Longueur', 'col.status': 'Statut', 'col.date': 'Constaté le', 'col.by': 'Par', 'col.note': 'Note',
   'col.actions': 'Actions', 'act.edit': 'Modifier', 'act.delete': 'Supprimer',
-  'exp.author': 'Votre nom sur les relevés', 'exp.pdf': 'Rapport PDF', 'exp.excel': 'Tableur Excel', 'exp.backup': 'Exporter les données', 'exp.restore': 'Importer / fusionner', 'exp.help': 'Déposez vos données exportées sur le serveur du projet. Importer un fichier fusionne les relevés : la version la plus récente de chaque fiche est conservée.',
+  'exp.author': 'Votre nom sur les relevés', 'exp.pdf': 'Rapport PDF', 'exp.excel': 'Tableur Excel', 'exp.backup': 'Sauvegarde complète', 'exp.restore': 'Recevoir', 'exp.help': 'Envoyer au bureau prépare un paquet à partager (Quick Share, AirDrop, Teams, e-mail) ou à enregistrer, avec seulement les photos nouvelles. Recevoir fusionne le paquet du bureau ou un fichier projet : la version la plus récente de chaque fiche est conservée.',
+  'exp.sendField': 'Envoyer aux appareils', 'exp.sendOffice': 'Envoyer au bureau',
+  'send.titleField': 'Paquet pour les téléphones et tablettes', 'send.titleOffice': 'Paquet pour le bureau',
+  'send.infoField': '{s} Mo : projet, {r} anneaux, {d} défauts (sans photos).', 'send.infoOffice': '{s} Mo : {r} anneaux, {d} défauts, {p} photo(s) nouvelle(s) depuis le dernier envoi.',
+  'send.help': 'Sur l’autre appareil, ouvrez Ring Mapping puis « Recevoir », ou déposez le fichier sur la fenêtre du PC.',
+  'send.share': 'Partager…', 'send.save': 'Enregistrer le fichier', 'send.toField': 'vers terrain', 'send.field': 'terrain',
+  'msg.sent': 'Paquet transmis', 'msg.shareFail': 'Partage impossible : enregistrez le fichier', 'msg.projectUpdated': 'Projet mis à jour.',
   'sev.1': 'Mineure', 'sev.2': 'Moyenne', 'sev.3': 'Majeure',
   'st.open': 'Ouvert', 'st.repair': 'En réparation', 'st.closed': 'Clos',
   'mat.concrete': 'Béton', 'mat.fiber': 'Fibre', 'mat.other': 'Autre',
@@ -55,9 +61,8 @@ const FR = {
   'err.notProject': 'Ce fichier n’est pas un fichier projet', 'err.notData': 'Ce fichier n’est pas un fichier de données', 'err.name': 'Donnez un nom au projet', 'err.unit': 'Unité inconnue',
   'err.segments': 'Segments : la somme des angles doit faire 360°', 'err.types': 'Types d’anneau : indiquez nom, matériau et largeur', 'err.tunnels': 'Tunnels : vérifiez chaque ligne et les types utilisés dans le plan', 'err.number': 'Vérifiez les valeurs numériques',
   'err.rfrEmpty': 'Ce fichier est vide', 'err.rfrColumns': 'Colonnes du guidage introuvables dans ce fichier', 'err.rfrGap': 'Numérotation des anneaux interrompue dans ce fichier', 'err.rfrNone': 'Aucun anneau posé dans ce fichier',
-  'p.title': 'Projet', 'p.edit': 'Projet', 'p.new': 'Nouveau projet', 'p.import': 'Importer un fichier projet', 'p.name': 'Nom du projet', 'p.unit': 'Unité du projet', 'p.circ': 'Développé de l’anneau', 'p.taper': 'Biseau de la clé (par joint)', 'p.keys': 'Positions de clé',
-  'p.segs': 'Segments, de la clé vers le sens horaire (nom:degrés)', 'p.types': 'Types d’anneau, un par ligne : nom matériau largeur (concrete, fiber ou other)', 'p.tunnels': 'Tunnels, un par ligne : id | nom | nb anneaux | décalage chaînage en m | plan premier_anneau:type',
-  'p.save': 'Enregistrer', 'p.cancel': 'Annuler', 'p.export': 'Exporter le fichier projet', 'p.delete': 'Supprimer ce projet',
+  'p.title': 'Projet', 'p.edit': 'Modifier le projet', 'p.new': 'Nouveau projet', 'p.import': 'Importer un fichier projet', 'p.importShort': 'Importer un projet',
+  'p.create': 'Créer un projet', 'p.pcOnly': 'Les projets se préparent sur PC, dans Ring Mapping Préparation. Ici, importez le fichier projet ou le paquet reçu du bureau.', 'p.cancel': 'Annuler', 'p.delete': 'Retirer ce projet de l’appareil',
   'r.title': '{p}, {t} : développé des anneaux', 'r.edited': 'Édité le {d}', 'r.by': ' par {a}',
   'r.summary': '{b} / {t} anneaux posés · {n} défauts ({c})',
   'r.note': 'Développé de {c} coupé à la crown (12h), invert au centre. Clé en orange. Bandeau supérieur : gris = béton, vert = fibre, bande haute = anneau de 4 ft.',
@@ -97,7 +102,13 @@ const EN = {
   'col.ring': 'Ring', 'col.station': 'Station', 'col.segment': 'Segment', 'col.position': 'Position', 'col.type': 'Type',
   'col.severity': 'Severity', 'col.length': 'Length', 'col.status': 'Status', 'col.date': 'Found on', 'col.by': 'By', 'col.note': 'Note',
   'col.actions': 'Actions', 'act.edit': 'Edit', 'act.delete': 'Delete',
-  'exp.author': 'Your name on records', 'exp.pdf': 'PDF report', 'exp.excel': 'Excel sheet', 'exp.backup': 'Export data', 'exp.restore': 'Import / merge', 'exp.help': 'Upload your exported data to the project server. Importing a file merges the records: the most recent version of each one is kept.',
+  'exp.author': 'Your name on records', 'exp.pdf': 'PDF report', 'exp.excel': 'Excel sheet', 'exp.backup': 'Full backup', 'exp.restore': 'Receive', 'exp.help': 'Send to office prepares a package to share (Quick Share, AirDrop, Teams, e-mail) or to save, with only the new photos. Receive merges the office package or a project file: the most recent version of each record is kept.',
+  'exp.sendField': 'Send to devices', 'exp.sendOffice': 'Send to office',
+  'send.titleField': 'Package for phones and tablets', 'send.titleOffice': 'Package for the office',
+  'send.infoField': '{s} MB: project, {r} rings, {d} defects (no photos).', 'send.infoOffice': '{s} MB: {r} rings, {d} defects, {p} new photo(s) since the last send.',
+  'send.help': 'On the other device, open Ring Mapping then “Receive”, or drop the file on the PC window.',
+  'send.share': 'Share…', 'send.save': 'Save the file', 'send.toField': 'to field', 'send.field': 'field',
+  'msg.sent': 'Package sent', 'msg.shareFail': 'Sharing failed: save the file instead', 'msg.projectUpdated': 'Project updated.',
   'sev.1': 'Minor', 'sev.2': 'Moderate', 'sev.3': 'Major',
   'st.open': 'Open', 'st.repair': 'In repair', 'st.closed': 'Closed',
   'mat.concrete': 'Concrete', 'mat.fiber': 'Fiber', 'mat.other': 'Other',
@@ -118,9 +129,8 @@ const EN = {
   'err.notProject': 'This is not a project file', 'err.notData': 'This is not a data file', 'err.name': 'Enter a project name', 'err.unit': 'Unknown unit',
   'err.segments': 'Segments: angles must add up to 360°', 'err.types': 'Ring types: enter name, material and width', 'err.tunnels': 'Tunnels: check each line and the types used in the plan', 'err.number': 'Check the numeric values',
   'err.rfrEmpty': 'This file is empty', 'err.rfrColumns': 'Guidance columns not found in this file', 'err.rfrGap': 'Ring numbering is broken in this file', 'err.rfrNone': 'No built rings in this file',
-  'p.title': 'Project', 'p.edit': 'Project', 'p.new': 'New project', 'p.import': 'Import a project file', 'p.name': 'Project name', 'p.unit': 'Project unit', 'p.circ': 'Ring development', 'p.taper': 'Key taper (per joint)', 'p.keys': 'Key positions',
-  'p.segs': 'Segments, from the key clockwise (name:degrees)', 'p.types': 'Ring types, one per line: name material width (concrete, fiber or other)', 'p.tunnels': 'Tunnels, one per line: id | name | ring count | chainage offset in m | plan first_ring:type',
-  'p.save': 'Save', 'p.cancel': 'Cancel', 'p.export': 'Export project file', 'p.delete': 'Delete this project',
+  'p.title': 'Project', 'p.edit': 'Edit project', 'p.new': 'New project', 'p.import': 'Import a project file', 'p.importShort': 'Import a project',
+  'p.create': 'Create a project', 'p.pcOnly': 'Projects are prepared on a PC, in Ring Mapping Preparation. Here, import the project file or the package received from the office.', 'p.cancel': 'Cancel', 'p.delete': 'Remove this project from the device',
   'r.title': '{p}, {t}: ring development', 'r.edited': 'Issued {d}', 'r.by': ' by {a}',
   'r.summary': '{b} / {t} rings built · {n} defects ({c})',
   'r.note': 'Development of {c} cut at the crown (12h), invert in the center. Key in orange. Top band: gray = concrete, green = fiber, tall band = 4 ft ring.',
@@ -130,6 +140,12 @@ const EN = {
 };
 
 const DICT = { fr: FR, en: EN };
+
+// Textes propres a une app (l'app Preparation ajoute les siens).
+export function addStrings(fr, en) {
+  Object.assign(FR, fr);
+  Object.assign(EN, en);
+}
 
 export function t(key, vars = {}) {
   const s = DICT[prefs.lang][key] ?? key;

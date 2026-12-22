@@ -1,0 +1,21 @@
+/* App Preparation (PC) : tableau de bord du projet. Le reste vient de ../styles.css et wizard.css. */
+.pp-tag{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;background:var(--fg);color:var(--bg);border-radius:3px;padding:3px 7px;vertical-align:middle}
+.pp-empty{padding:28px;display:grid;gap:14px;justify-items:start}
+.pp-empty h2{margin:0}
+.pp-table{min-width:980px}
+.pp-table td{vertical-align:middle}
+.pp-table td.r{text-align:right;font-family:var(--mono)}
+.pp-table .switch{flex-wrap:nowrap}
+.pp-table .btn{min-height:32px;padding:4px 10px;font-size:13px}
+.pp-bar{display:block;height:4px;background:var(--ghost);border-radius:2px;margin-top:4px;overflow:hidden}
+.pp-bar i{display:block;height:100%;background:var(--accent)}
+.pp-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.pp-cols h2{margin:0}
+#dropZone.over{outline:2px dashed var(--accent);outline-offset:-6px}
+.pp-log{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:260px;overflow:auto}
+.pp-log li{font-size:13px;border-bottom:1px solid var(--line);padding:5px 0;display:flex;gap:10px;justify-content:space-between}
+.pp-log time{font-family:var(--mono);color:var(--muted);white-space:nowrap}
+.pp-danger{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px}
+.pp-danger .helpline{flex-basis:auto;flex:1 1 400px}
+#prep table td.empty{padding:14px}
+@media (max-width:900px){.pp-cols{grid-template-columns:minmax(0,1fr)}}

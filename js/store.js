@@ -1,7 +1,12 @@
 // Stockage sur l'appareil (IndexedDB). Toute la lecture et l'ecriture passent par cet objet.
 // Les anneaux et defauts portent la cle "<projet>/<tunnel>".
-const DB = 'ring-mapping';
+// Chaque app a sa base : l'app Terrain 'ring-mapping', l'app Preparation la sienne (useDatabase avant tout acces).
+let DB = 'ring-mapping';
 const VERSION = 2;
+
+export function useDatabase(name) {
+  DB = name;
+}
 
 function open() {
   return new Promise((resolve, reject) => {
@@ -22,10 +27,10 @@ function open() {
   });
 }
 
-const dbReady = open();
+let dbReady = null;
 
 async function tx(stores, mode, work) {
-  const db = await dbReady;
+  const db = await (dbReady ??= open());
   return new Promise((resolve, reject) => {
     const t = db.transaction(stores, mode);
     const out = work(t);
@@ -87,13 +92,17 @@ export const store = {
       photos.forEach((p) => t.objectStore('photos').delete(p.id));
     });
   },
-  async exportProject(project) {
+  // kind : backup (tout), to-field (du PC vers le terrain, sans photos), to-office (du terrain vers le PC,
+  // photos modifiees depuis photosSince seulement). Un seul format : la fusion est la meme partout.
+  async exportProject(project, { kind = 'backup', photosSince = '', by = '' } = {}) {
     const offsets = (await all('meta')).filter((m) => m.k.startsWith('offset-' + project.id + '/'));
+    const photos = kind === 'to-field' ? [] : (await all('photos'))
+      .filter((p) => inProject(project.id)(p) && (kind !== 'to-office' || (p.updatedAt ?? '') > photosSince));
     return {
-      app: 'ring-mapping', version: VERSION, exportedAt: new Date().toISOString(), project,
+      app: 'ring-mapping', version: VERSION, kind, by, exportedAt: new Date().toISOString(), project,
       rings: (await all('rings')).filter(inProject(project.id)),
       defects: (await all('defects')).filter(inProject(project.id)),
-      photos: (await all('photos')).filter(inProject(project.id)),
+      photos,
       meta: offsets,
     };
   },

@@ -12,7 +12,7 @@ const TYPES = {
 
 createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  const file = join(ROOT, path === sep || path === '/' ? 'index.html' : path);
+  const file = join(ROOT, path.endsWith(sep) || path.endsWith('/') ? join(path, 'index.html') : path);
   if (!file.startsWith(ROOT + sep)) {
     res.writeHead(403).end();
     return;
