@@ -40,6 +40,11 @@ export function normalizeProject(raw) {
   for (const [k, v] of Object.entries(raw.ringTypes ?? {})) {
     ringTypes[k] = { material: ['concrete', 'fiber', 'other'].includes(v.material) ? v.material : 'other', width: num(v.width, 'err.types') };
     if (ringTypes[k].width <= 0) throw new Error('err.types');
+    // Biseau de cle propre a ce type (unite du projet) ; absent : celui du projet.
+    if (v.keyTaper != null) {
+      ringTypes[k].keyTaper = num(v.keyTaper, 'err.types');
+      if (ringTypes[k].keyTaper < 0) throw new Error('err.types');
+    }
   }
   if (!Object.keys(ringTypes).length) throw new Error('err.types');
   const tunnels = (raw.tunnels ?? []).map((t) => {

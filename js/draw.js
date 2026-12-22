@@ -38,7 +38,7 @@ export function drawStrip(ctx, o) {
       ctx.fillText(String(n), (xa + xb) / 2, top - 14);
     }
     const ring = rings.get(n);
-    if (ring) drawRing(ctx, geo, ring.key, xa, xb, Y, top, H, c, pxRing, k, o.overlay, cut);
+    if (ring) drawRing(ctx, geo, ring.key, layout.label(n), xa, xb, Y, top, H, c, pxRing, k, o.overlay, cut);
     else if (!o.overlay) {
       ctx.fillStyle = c.ghost;
       ctx.fillRect(xa, top, xb - xa, H);
@@ -118,9 +118,10 @@ function poly(ctx, pts) {
   ctx.closePath();
 }
 
-function drawRing(ctx, geo, key, xa, xb, Y, top, H, c, pxRing, k, overlay, cut) {
+function drawRing(ctx, geo, key, label, xa, xb, Y, top, H, c, pxRing, k, overlay, cut) {
   const b = geo.bounds(key);
-  const O = geo.offsets;
+  const O = geo.offsetsOf(label);
+  const taper = geo.taperOf(label);
   const n = geo.n;
   ctx.lineWidth = 0.6;
   ctx.strokeStyle = c.segLine;
@@ -130,8 +131,8 @@ function drawRing(ctx, geo, key, xa, xb, Y, top, H, c, pxRing, k, overlay, cut) 
   ctx.clip();
   for (let i = 0; i < n; i++) {
     for (const sh of [0, -360, 360]) {
-      const lo = Math.min(b[i], b[i + 1]) - geo.taper + sh;
-      const hi = Math.max(b[i], b[i + 1]) + geo.taper + sh;
+      const lo = Math.min(b[i], b[i + 1]) - taper + sh;
+      const hi = Math.max(b[i], b[i + 1]) + taper + sh;
       if (lo >= cut + 360 || hi <= cut) continue;
       poly(ctx, [
         [xa, Y(b[i] + O[i] + sh)], [xb, Y(b[i] - O[i] + sh)],

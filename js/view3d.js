@@ -386,7 +386,7 @@ export class Tunnel3D {
 
   build(t, c) {
     const R = t.geo.circ / (2 * Math.PI);
-    const { bounds, offsets, n: segs } = t.geo;
+    const { bounds, offsetsOf, n: segs } = t.geo;
     const frame = this.frames(t);
     const pos = [];
     const col = [];
@@ -407,6 +407,7 @@ export class Tunnel3D {
     };
     for (const ring of t.rings.values()) {
       const b = bounds(ring.key);
+      const offsets = offsetsOf(t.layout.label(ring.n));
       const [fa, fb] = frame(ring.n);
       for (let i = 0; i < segs; i++) {
         const steps = Math.max(2, Math.ceil((b[i + 1] - b[i]) / 7.5));

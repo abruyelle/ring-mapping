@@ -53,6 +53,12 @@ try {
   await pc.screenshot({ path: join(out, 'p0-projet-anneau.png') });
   await pc.click('#wz-steps [data-go="2"]');
   await pc.fill('#wz-type-w-0', '5');
+  await pc.fill('#wz-type-taper-0', '0.75');
+  await pc.click('[data-act="typeAdd"]');
+  await pc.fill('#wz-type-w-1', '4');
+  await pc.fill('#wz-type-taper-1', '0.6');
+  assert.match(await pc.textContent('#wz-form thead'), /Biseau de clé \(in\)/);
+  await pc.screenshot({ path: join(out, 'p0-types.png') });
   await pc.click('#wz-steps [data-go="3"]');
   await pc.fill('#wz-f-tunnels-0-total', '1000');
   await pc.fill('#wz-f-tunnels-0-id', 'T 1');

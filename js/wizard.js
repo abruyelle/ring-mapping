@@ -33,15 +33,15 @@ const TXT = {
     'e.rfrCols': 'Les quatre colonnes du RFR doivent être renseignées.', 'e.rfrMissing': 'Colonnes absentes du fichier lu : {c}.', 'w.rfrNone': 'Aucun RFR lu : les noms de colonnes n’ont pas pu être vérifiés.',
     'e.axisPts': 'Le tracé doit contenir au moins 2 points.', 'w.axisStart': 'Tunnel {t} : sans abscisse de départ, il n’apparaîtra pas en 3D.',
     'e.final': 'Le fichier ne passe pas le contrôle de l’app : {m}',
-    'lead.projet': 'Le nom donne l’identifiant du projet ; l’unité s’applique aux longueurs (circonférence, largeurs) ; le biseau de clé se saisit en pouces (projet en pieds) ou en mm (projet en mètres). Le chaînage du guidage reste en mètres.',
+    'lead.projet': 'Le nom donne l’identifiant du projet ; l’unité s’applique aux longueurs (circonférence, largeurs) ; le biseau de clé, donné par type d’anneau, se saisit en pouces (projet en pieds) ou en mm (projet en mètres). Le chaînage du guidage reste en mètres.',
     'f.name': 'Nom du projet', 'f.unit': 'Unité des longueurs', 'u.ft': 'Pieds US (ft)', 'u.m': 'Mètres (m)', 'f.id': 'Identifiant du projet : {id}',
     'f.idKept': 'Identifiant du projet : {id} (conservé, pour garder les données déjà relevées)',
     'lead.anneau': 'Les angles se comptent depuis la crown, dans le sens horaire vu face à l’avancement. La clé est le premier segment de la liste ; les autres suivent dans l’ordre où ils sont posés autour de l’anneau.',
     'f.circ': 'Circonférence intérieure ({u})', 'f.taper': 'Biseau de clé ({u})', 'h.taper': '0 si clé droite', 'f.keys': 'Positions de clé', 'h.keys': 'K1 à Kn, Kn à la crown', 'f.diam': 'Diamètre intérieur',
     'c.order': 'Ordre', 'c.seg': 'Segment', 'c.deg': 'Angle (°)', 'c.arc': 'Arc ({u})', key: 'clé', total: 'Total', 'b.segAdd': '+ Segment', 'b.segEven': 'Répartir 360° également',
     up: 'Monter', down: 'Descendre', del: 'Supprimer',
-    'lead.types': 'Un code par type d’anneau, tel qu’il apparaît sur le plan de pose. La largeur sert à placer chaque anneau le long du tunnel ; les anneaux plus étroits sont dessinés plus fins sur la carte.',
-    'c.code': 'Code', 'c.mat': 'Matériau', 'c.width': 'Largeur ({u})', 'c.rings': 'Anneaux', 'b.typeAdd': '+ Type', 'usedInPlan': 'Utilisé dans un plan',
+    'lead.types': 'Un code par type d’anneau, tel qu’il apparaît sur le plan de pose. La largeur sert à placer chaque anneau le long du tunnel ; les anneaux plus étroits sont dessinés plus fins sur la carte. Le biseau de clé peut changer d’un type à l’autre (ex. anneaux de 4 ft et de 5 ft) : 0 si clé droite.',
+    'c.code': 'Code', 'c.mat': 'Matériau', 'c.width': 'Largeur ({u})', 'c.taper': 'Biseau de clé ({u})', 'c.rings': 'Anneaux', 'b.typeAdd': '+ Type', 'usedInPlan': 'Utilisé dans un plan',
     'lead.tunnels': 'Pour chaque tunnel : le nombre d’anneaux prévus et le plan des types, c’est-à-dire l’anneau à partir duquel chaque type commence. Le décalage de chaînage s’ajoute au PM du guidage pour donner la station.',
     'tun.del': 'Supprimer le tunnel', 'f.tunId': 'Identifiant', 'h.tunId': 'court, sans espace', 'h.tunIdKept': 'conservé : il relie les données', 'f.tunName': 'Nom affiché',
     'f.total': 'Nombre d’anneaux', 'f.offset': 'Décalage de chaînage (m)', 'h.offset': 'vide si inconnu', 'tun.n': 'Tunnel {n}',
@@ -92,15 +92,15 @@ const TXT = {
     'e.rfrCols': 'All four RFR columns must be filled in.', 'e.rfrMissing': 'Columns missing from the file read: {c}.', 'w.rfrNone': 'No RFR read: column names could not be checked.',
     'e.axisPts': 'The alignment needs at least 2 points.', 'w.axisStart': 'Tunnel {t}: without a start position it will not appear in 3D.',
     'e.final': 'The file fails the app check: {m}',
-    'lead.projet': 'The name gives the project id; the unit applies to lengths (circumference, widths); the key taper is entered in inches (feet project) or mm (meter project). Guidance chainage stays in meters.',
+    'lead.projet': 'The name gives the project id; the unit applies to lengths (circumference, widths); the key taper, given per ring type, is entered in inches (feet project) or mm (meter project). Guidance chainage stays in meters.',
     'f.name': 'Project name', 'f.unit': 'Length unit', 'u.ft': 'US feet (ft)', 'u.m': 'Meters (m)', 'f.id': 'Project id: {id}',
     'f.idKept': 'Project id: {id} (kept, so data already recorded stays linked)',
     'lead.anneau': 'Angles are measured from the crown, clockwise facing the drive direction. The key is the first segment in the list; the others follow in the order they sit around the ring.',
     'f.circ': 'Inner circumference ({u})', 'f.taper': 'Key taper ({u})', 'h.taper': '0 for a straight key', 'f.keys': 'Key positions', 'h.keys': 'K1 to Kn, Kn at the crown', 'f.diam': 'Inner diameter',
     'c.order': 'Order', 'c.seg': 'Segment', 'c.deg': 'Angle (°)', 'c.arc': 'Arc ({u})', key: 'key', total: 'Total', 'b.segAdd': '+ Segment', 'b.segEven': 'Split 360° evenly',
     up: 'Move up', down: 'Move down', del: 'Delete',
-    'lead.types': 'One code per ring type, as shown on the ring build plan. The width places each ring along the tunnel; narrower rings are drawn thinner on the map.',
-    'c.code': 'Code', 'c.mat': 'Material', 'c.width': 'Width ({u})', 'c.rings': 'Rings', 'b.typeAdd': '+ Type', 'usedInPlan': 'Used in a plan',
+    'lead.types': 'One code per ring type, as shown on the ring build plan. The width places each ring along the tunnel; narrower rings are drawn thinner on the map. The key taper can differ between types (e.g. 4 ft and 5 ft rings): 0 for a straight key.',
+    'c.code': 'Code', 'c.mat': 'Material', 'c.width': 'Width ({u})', 'c.taper': 'Key taper ({u})', 'c.rings': 'Rings', 'b.typeAdd': '+ Type', 'usedInPlan': 'Used in a plan',
     'lead.tunnels': 'For each tunnel: the planned ring count and the type plan, i.e. the ring where each type starts. The chainage offset is added to the guidance PM to give the station.',
     'tun.del': 'Delete tunnel', 'f.tunId': 'Id', 'h.tunId': 'short, no spaces', 'h.tunIdKept': 'kept: it links the data', 'f.tunName': 'Display name',
     'f.total': 'Ring count', 'f.offset': 'Chainage offset (m)', 'h.offset': 'blank if unknown', 'tun.n': 'Tunnel {n}',
@@ -142,13 +142,14 @@ const DEFAULT_RFR = { ring: 'AnnNum', pm: 'PM', keyProposed: 'CleOpt', key: 'Cle
 // Le biseau se saisit en petite unite (pouces pour un projet en pieds, mm en metres) ; le fichier le garde dans l'unite du projet.
 const SMALL = { ft: 12, m: 1000 };
 const smallUnit = (u) => (u === 'm' ? 'mm' : 'in');
-const taperOf = (D) => (num(D.keyTaper) ?? 0) / SMALL[D.unit];
+const small = (v, unit) => String(+((v ?? 0) * SMALL[unit === 'm' ? 'm' : 'ft']).toFixed(6));
+const taperOf = (D, t) => +((num(t.taper) ?? 0) / SMALL[D.unit]).toFixed(10); // vide = 0
 
 export function blankDraft() {
   return {
-    id: null, name: '', unit: 'ft', circumference: '', keyTaper: '0', keyPositions: '12',
+    id: null, name: '', unit: 'ft', circumference: '', keyPositions: '12',
     segments: ['K', 'S1', 'S2', 'S3', 'S4', 'S5'].map((name) => ({ name, deg: '60' })),
-    types: [{ code: 'A', material: 'concrete', width: '' }],
+    types: [{ code: 'A', material: 'concrete', width: '', taper: '0' }],
     tunnels: [{ id: 'T1', name: 'Tunnel 1', total: '', offsetM: '', axisStart: '', axisDir: 1, plan: [['1', 'A']] }],
     rfr: { ...DEFAULT_RFR }, rfrSample: null, axisSrc: null, previewKey: 12, step: 0, base: null,
   };
@@ -161,9 +162,9 @@ export function draftOf(p, name = '') {
   const m = Math.abs(sc - 1 / FT_PER_M) < 1e-6;
   return {
     ...blankDraft(), id: p.id ?? null, name: p.name ?? '', unit: p.unit === 'm' ? 'm' : 'ft',
-    circumference: String(p.circumference ?? ''), keyTaper: String(+((p.keyTaper ?? 0) * SMALL[p.unit === 'm' ? 'm' : 'ft']).toFixed(6)), keyPositions: String(p.keyPositions ?? 12),
+    circumference: String(p.circumference ?? ''), keyPositions: String(p.keyPositions ?? 12),
     segments: (p.segments ?? []).map((s) => ({ name: String(s.name), deg: String(s.deg) })),
-    types: Object.entries(p.ringTypes ?? {}).map(([code, v]) => ({ code, material: MATS.includes(v.material) ? v.material : 'other', width: String(v.width) })),
+    types: Object.entries(p.ringTypes ?? {}).map(([code, v]) => ({ code, material: MATS.includes(v.material) ? v.material : 'other', width: String(v.width), taper: small(v.keyTaper ?? p.keyTaper, p.unit) })),
     tunnels: (p.tunnels ?? []).map((t) => ({
       id: String(t.id), name: String(t.name), total: String(t.total), offsetM: t.offsetM == null ? '' : String(t.offsetM),
       axisStart: t.axisStart == null ? '' : String(t.axisStart), axisDir: t.axisDir < 0 ? -1 : 1, plan: (t.plan ?? []).map(([a, b]) => [String(a), String(b)]), kept: !!p.id,
@@ -198,11 +199,16 @@ function coordScale(D) {
 
 export function buildProject(D) {
   const ringTypes = {};
-  for (const t of D.types) ringTypes[t.code.trim()] = { material: t.material, width: num(t.width) };
+  // Biseau du projet = celui du premier type ; un type ne porte le sien que s'il differe (fichier lisible par les anciennes versions).
+  const keyTaper = D.types.length ? taperOf(D, D.types[0]) : 0;
+  for (const t of D.types) {
+    const tp = taperOf(D, t);
+    ringTypes[t.code.trim()] = { material: t.material, width: num(t.width), ...(Math.abs(tp - keyTaper) > 1e-12 ? { keyTaper: tp } : {}) };
+  }
   const withAxis = !!D.axisSrc;
   return {
     format: FORMAT, version: 1, id: projectId(D) || 'projet', name: D.name.trim(), unit: D.unit,
-    circumference: num(D.circumference), keyTaper: taperOf(D), keyPositions: num(D.keyPositions),
+    circumference: num(D.circumference), keyTaper, keyPositions: num(D.keyPositions),
     segments: D.segments.map((s) => ({ name: s.name.trim(), deg: num(s.deg) })),
     ringTypes,
     tunnels: D.tunnels.map((t) => ({
@@ -226,10 +232,8 @@ export function check(D, otherIds = []) {
   if (!D.name.trim()) E(0, 'e.name');
   else if (!D.id && otherIds.includes(projectId(D))) E(0, 'e.idUsed', { id: projectId(D) });
   const circ = num(D.circumference);
-  const taper = num(D.keyTaper);
   const kp = num(D.keyPositions);
   if (!(circ > 0)) E(1, 'e.circ');
-  if (!(taper >= 0)) E(1, 'e.taper');
   if (!(Number.isInteger(kp) && kp >= 1)) E(1, 'e.keys');
   const segs = D.segments;
   if (segs.length < 3) E(1, 'e.segMin');
@@ -238,7 +242,6 @@ export function check(D, otherIds = []) {
   if (segs.some((s) => !(num(s.deg) > 0))) E(1, 'e.segDeg');
   const sum = segs.reduce((a, s) => a + (num(s.deg) || 0), 0);
   if (Math.abs(sum - 360) > 0.01) E(1, 'e.segSum', { s: fmt(sum, 2) });
-  if (circ > 0 && taper / SMALL[D.unit] > circ * 0.05) W(1, 'w.taper');
   const b = D.base;
   if (b && (b.unit !== D.unit || b.circumference !== circ || b.keyPositions !== kp
     || JSON.stringify(b.segments) !== JSON.stringify(segs.map((s) => ({ name: s.name.trim(), deg: num(s.deg) }))))) W(1, 'w.geo');
@@ -248,6 +251,8 @@ export function check(D, otherIds = []) {
   if (codes.some((c) => !c || /\s/.test(c))) E(2, 'e.typeCode');
   if (new Set(codes).size !== codes.length) E(2, 'e.typeDup');
   if (D.types.some((t) => !(num(t.width) > 0))) E(2, 'e.typeW');
+  if (D.types.some((t) => !(taperOf(D, t) >= 0))) E(2, 'e.taper');
+  else if (circ > 0 && D.types.some((t) => taperOf(D, t) > circ * 0.05)) W(2, 'w.taper');
 
   if (!D.tunnels.length) E(3, 'e.tunMin');
   const ids = D.tunnels.map((t) => t.id.trim());
@@ -552,7 +557,6 @@ export class Wizard {
       return `<h2>${w('s.anneau')}</h2><p class="wz-lead">${w('lead.anneau')}</p>
         <div class="wz-grid4">
           ${this.field(w('f.circ', { u }), 'circumference', D.circumference, { num: 1 })}
-          ${this.field(w('f.taper', { u: smallUnit(u) }), 'keyTaper', D.keyTaper, { num: 1, hint: w('h.taper') })}
           ${this.field(w('f.keys'), 'keyPositions', D.keyPositions, { num: 1, hint: w('h.keys') })}
           <label class="f">${w('f.diam')}<input id="wz-diam" class="num" readonly value="${circ ? fmt(circ / Math.PI, 3) + ' ' + u : '–'}"></label>
         </div>
@@ -576,13 +580,14 @@ export class Wizard {
     if (id === 'types') {
       return `<h2>${w('s.types')}</h2><p class="wz-lead">${w('lead.types')}</p>
         <div class="wz-tw"><table>
-          <thead><tr><th>${w('c.code')}</th><th>${w('c.mat')}</th><th class="r">${w('c.width', { u })}</th><th class="r">${w('c.rings')}</th><th></th></tr></thead>
+          <thead><tr><th>${w('c.code')}</th><th>${w('c.mat')}</th><th class="r">${w('c.width', { u })}</th><th class="r">${w('c.taper', { u: smallUnit(u) })}</th><th class="r">${w('c.rings')}</th><th></th></tr></thead>
           <tbody>${D.types.map((t, i) => {
             const used = D.tunnels.reduce((a, tu) => a + runs(tu).filter((r) => r.code === t.code).reduce((s, r) => s + r.to - r.from + 1, 0), 0);
             return `<tr>
               <td><input id="wz-type-code-${i}" data-k="types.${i}.code" data-re="change" value="${esc(t.code)}" aria-label="${w('c.code')}"></td>
               <td><select id="wz-type-mat-${i}" data-k="types.${i}.material" aria-label="${w('c.mat')}">${MATS.map((k) => `<option value="${k}"${t.material === k ? ' selected' : ''}>${tr('mat.' + k)}</option>`).join('')}</select></td>
               <td><input id="wz-type-w-${i}" class="num" data-k="types.${i}.width" value="${esc(t.width)}" inputmode="decimal" aria-label="${w('c.width', { u })}"></td>
+              <td><input id="wz-type-taper-${i}" class="num" data-k="types.${i}.taper" value="${esc(t.taper ?? '')}" inputmode="decimal" placeholder="0" aria-label="${w('c.taper', { u: smallUnit(u) })}"></td>
               <td class="r">${used.toLocaleString()}</td>
               <td><button class="btn mini danger" type="button" data-act="typeDel" data-i="${i}" aria-label="${w('del')}"${used ? ` disabled title="${esc(w('usedInPlan'))}"` : ''}>×</button></td></tr>`;
           }).join('')}</tbody></table></div>
@@ -689,7 +694,7 @@ export class Wizard {
       h += `<h3>${w('pv.ring')}</h3><div id="wz-ringBox">${ringSVG(D)}</div>
         <label class="f">${w('pv.key')}<input id="wz-pvKey" type="range" min="1" max="${kp}" value="${Math.min(D.previewKey, kp)}"></label>
         <p class="wz-legend"><span><i style="background:var(--accent)"></i>${w('lg.key')}</span><span><i style="background:var(--seg-b)"></i>${w('lg.near')}</span><span><i style="background:var(--seg)"></i>${w('lg.other')}</span></p>
-        <dl class="kv"><dt>${w('pv.taper')}</dt><dd>${num(D.keyTaper) ? esc(w('pv.taperV', { v: `${fmt(num(D.keyTaper), 3)} ${smallUnit(D.unit)}` })) : w('pv.none')}</dd>
+        <dl class="kv"><dt>${w('pv.taper')}</dt><dd>${D.types.some((t) => num(t.taper)) ? esc(w('pv.taperV', { v: D.types.map((t) => `${t.code} ${fmt(num(t.taper) || 0, 3)} ${smallUnit(D.unit)}`).join(' · ') })) : w('pv.none')}</dd>
         <dt>${w('pv.dev')}</dt><dd>${num(D.circumference) ? `${fmt(num(D.circumference), 3)} ${D.unit}` : '–'}</dd></dl>`;
     } else if (id === 'types' || id === 'tunnels') {
       h += `<h3>${w('pv.plan')}</h3>`;
@@ -805,7 +810,7 @@ export class Wizard {
         D.segments.forEach((s) => (s.deg = d));
         break;
       }
-      case 'typeAdd': D.types.push({ code: 'T' + (D.types.length + 1), material: 'concrete', width: '' }); break;
+      case 'typeAdd': D.types.push({ code: 'T' + (D.types.length + 1), material: 'concrete', width: '', taper: D.types[0]?.taper ?? '0' }); break;
       case 'typeDel': D.types.splice(i, 1); break;
       case 'tunAdd': D.tunnels.push({ id: 'T' + (D.tunnels.length + 1), name: 'Tunnel ' + (D.tunnels.length + 1), total: '', offsetM: '', axisStart: '', axisDir: 1, plan: [['1', D.types[0]?.code || '']] }); break;
       case 'tunDel':

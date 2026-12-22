@@ -11,7 +11,7 @@ import { solvePose } from './pose.js';
 import { loadTunnelState } from './tunnel.js';
 import { offerFile, packetFile, readJSON, receiveData } from './exchange.js';
 
-const APP_VERSION = 'v18'; // garder en phase avec VERSION dans sw.js
+const APP_VERSION = 'v19'; // garder en phase avec VERSION dans sw.js
 const AXIS = 76;
 const TOP = 34;
 const MAP_H = 400;
@@ -284,7 +284,7 @@ function ringDetail(r) {
 // Defauts dont un point tombe sur ce segment.
 function segDefects(n, i) {
   const key = T.rings.get(n).key;
-  return T.defects.filter((f) => f.pts.some((p) => Math.floor(p.r) === n && T.geo.segIndex(key, p.d, p.r - n) === i));
+  return T.defects.filter((f) => f.pts.some((p) => Math.floor(p.r) === n && T.geo.segIndex(key, p.d, p.r - n, T.layout.label(n)) === i));
 }
 
 function segDetail(r, i) {
@@ -557,7 +557,7 @@ function markSeg() {
   if (!r) return R3.setSegment(null);
   const { n, i } = S.seg;
   const b = T.geo.bounds(r.key);
-  const O = T.geo.offsets;
+  const O = T.geo.offsetsOf(T.layout.label(n));
   R3.setSegment({ from: T.layout.start[n], to: T.layout.start[n + 1], a: b[i], b: b[i + 1], oa: O[i], ob: O[i + 1] });
 }
 
@@ -688,11 +688,11 @@ function jointCorners() {
   if (!S.range) return [];
   const out = new Map();
   const s = T.layout.start;
-  const O = T.geo.offsets;
   for (let n = S.range[0]; n <= S.range[1]; n++) {
     const r = T.rings.get(n);
     if (!r) continue;
     const b = T.geo.bounds(r.key);
+    const O = T.geo.offsetsOf(T.layout.label(n));
     for (let i = 0; i < T.geo.n; i++) {
       for (const c of [{ ft: s[n], d: wrapDeg(b[i] + O[i]) }, { ft: s[n + 1], d: wrapDeg(b[i] - O[i]) }]) {
         out.set(`${c.ft.toFixed(3)}|${c.d.toFixed(1)}`, c); // joints alignes de deux anneaux : un seul croisement
@@ -1034,7 +1034,7 @@ function release(e) {
   S.sel = f?.id ?? null;
   const n = f ? ringSpan(f)[0] : Math.floor(p.r);
   const r = !f && T.rings.get(n);
-  const i = r ? T.geo.segIndex(r.key, p.d, p.r - n) : null;
+  const i = r ? T.geo.segIndex(r.key, p.d, p.r - n, T.layout.label(n)) : null;
   // Un second toucher sur le meme segment le deselectionne.
   S.seg = r && !(S.seg?.n === n && S.seg.i === i) ? { n, i } : null;
   if (T.rings.has(n) && n !== S.ringSel) show3D(n);

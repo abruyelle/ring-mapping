@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { normalizeProject } from '../js/project.js';
+import { makeGeometry } from '../js/geometry.js';
 import { blankDraft, buildProject, check, draftOf } from '../js/wizard.js';
 
 const fixture = normalizeProject(JSON.parse(readFileSync(new URL('./fixture.project.json', import.meta.url), 'utf8')));
@@ -15,16 +16,32 @@ test('ouvrir puis enregistrer un projet le rend a l identique, identifiant compr
   assert.equal(back.id, 'ancien-id');
 });
 
-test('biseau saisi en pouces (projet en pieds) ou en mm (projet en metres), garde dans l unite du projet', () => {
+test('biseau par type d anneau, saisi en pouces (projet en pieds) ou en mm (projet en metres)', () => {
   const ft = draftOf({ ...fixture, unit: 'ft', keyTaper: 0.0625 });
-  assert.equal(ft.keyTaper, '0.75');
-  ft.keyTaper = '1.5';
-  assert.equal(buildProject(ft).keyTaper, 0.125);
+  assert.deepEqual(ft.types.map((t) => t.taper), ['0.75', '0.75']);
+  ft.types[1].taper = '0.6'; // anneaux de 4 ft : biseau different
+  const p = normalizeProject(buildProject(ft));
+  assert.equal(p.keyTaper, 0.0625);
+  assert.equal(p.ringTypes.L.keyTaper, undefined, 'meme biseau que le projet : rien a ajouter');
+  assert.equal(p.ringTypes.M.keyTaper, 0.05);
+  assert.deepEqual(draftOf(p).types.map((t) => t.taper), ['0.75', '0.6']);
   const m = draftOf({ ...fixture, unit: 'm', keyTaper: 0.02 });
-  assert.equal(m.keyTaper, '20');
-  m.keyTaper = '25';
+  assert.equal(m.types[0].taper, '20');
+  m.types[0].taper = '25';
+  m.types[1].taper = '25';
   assert.equal(buildProject(m).keyTaper, 0.025);
-  assert.equal(normalizeProject(buildProject(draftOf({ ...fixture, keyTaper: 0.0625 }))).keyTaper, 0.0625);
+  m.types[1].taper = '-1';
+  assert.ok(errors(m).some((e) => /biseau/i.test(e)));
+  m.types[1].taper = '';
+  assert.equal(errors(m).length, 0, 'vide = 0');
+});
+
+test('geometrie : chaque type d anneau garde son biseau', () => {
+  const g = makeGeometry({ ...fixture, ringTypes: { ...fixture.ringTypes, M: { ...fixture.ringTypes.M, keyTaper: 0.25 } } });
+  assert.equal(g.taperOf('L'), g.taper);
+  assert.ok(Math.abs(g.taperOf('M') - g.taper / 2) < 1e-12);
+  assert.equal(g.offsetsOf('M')[0], g.taperOf('M'));
+  assert.equal(g.offsetsOf('inconnu'), g.offsets);
 });
 
 test('le trace et ses unites survivent a l aller-retour', () => {

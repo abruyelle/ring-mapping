@@ -10,12 +10,19 @@ export const wrapDeg = (d) => mod(d + 180, 360) - 180;
 
 export function makeGeometry(p) {
   const circ = toFt(p.circumference, p.unit);
-  const taper = (toFt(p.keyTaper, p.unit) / circ) * 360;
+  const toDeg = (v) => (toFt(v ?? 0, p.unit) / circ) * 360;
+  const taper = toDeg(p.keyTaper);
   const names = p.segments.map((s) => s.name);
   const degs = p.segments.map((s) => s.deg);
   const n = names.length;
   // Le decalage des joints biseautes rend la cle plus large cote anneau suivant.
-  const offsets = Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? taper : i === 1 ? -taper : 0));
+  const offsetsFor = (t) => Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? t : i === 1 ? -t : 0));
+  const offsets = offsetsFor(taper);
+  // Le biseau peut changer avec le type d'anneau (ex. anneaux de 4 ft et de 5 ft) ; sinon celui du projet.
+  const byType = new Map(Object.entries(p.ringTypes ?? {}).filter(([, v]) => v.keyTaper != null)
+    .map(([k, v]) => [k, { taper: toDeg(v.keyTaper), offsets: offsetsFor(toDeg(v.keyTaper)) }]));
+  const taperOf = (label) => byType.get(label)?.taper ?? taper;
+  const offsetsOf = (label) => byType.get(label)?.offsets ?? offsets;
 
   function bounds(key) {
     let centre = (key % p.keyPositions) * (360 / p.keyPositions);
@@ -36,15 +43,16 @@ export function makeGeometry(p) {
   }
 
   // Segment sous un point de l'anneau, joints biseautes compris. u : 0 a 1 le long de l'anneau.
-  function segIndex(key, deg, u = 0.5) {
+  function segIndex(key, deg, u = 0.5, label) {
     const b = bounds(key);
-    const edge = (i) => b[i] + offsets[i] * (1 - 2 * u);
+    const O = offsetsOf(label);
+    const edge = (i) => b[i] + O[i] * (1 - 2 * u);
     const v = mod(deg - edge(0), 360);
     for (let i = 1; i < n; i++) if (v < edge(i) - edge(0)) return i - 1;
     return n - 1;
   }
 
-  return { circ, taper, names, n, offsets, bounds, segAt, segIndex };
+  return { circ, taper, names, n, offsets, bounds, segAt, segIndex, taperOf, offsetsOf };
 }
 
 // Trace du tunnel : position du centre et direction d'avancement a une abscisse de l'axe.
