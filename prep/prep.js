@@ -14,7 +14,7 @@ import { FR, EN } from './strings.js';
 useDatabase('ring-mapping-prep');
 addStrings(FR, EN);
 
-const APP_VERSION = 'p5'; // garder en phase avec VERSION dans prep/sw.js
+const APP_VERSION = 'p6'; // garder en phase avec VERSION dans prep/sw.js
 const HISTORY = 40;
 const RECENT = 25;
 const $ = (id) => document.getElementById(id);
@@ -93,7 +93,7 @@ function tunnelTable() {
     return `<tr>
       <td><strong>${esc(T.name)}</strong> <span class="empty small">${esc(T.id)}</span>${T.tbm ? `<br><span class="empty small">TBM : ${esc(T.tbm)}</span>` : ''}</td>
       <td class="r">${built} / ${T.total}<span class="pp-bar"><i style="width:${pct}%"></i></span></td>
-      <td class="r">${built ? esc(T.station(built)) : '–'}</td>
+      <td class="r">${built ? `${esc(T.clientCh(built))}<br><span class="empty small">${esc(T.tunnelCh(built))}</span>` : '–'}</td>
       <td>${last ? esc([last.date, 'K' + last.key].filter(Boolean).join(' · ')) : '–'}</td>
       <td class="r">${open} / ${T.defects.length}</td>
       <td><label class="btn"><span>${tr('prep.rfrImport')}</span><input type="file" accept=".csv,text/csv" class="vh" data-rfr="${esc(T.id)}"></label>

@@ -356,7 +356,7 @@ try {
   assert.match(await q.textContent('#rows'), /Zone/);
   const cells = await q.locator('#rows tr').first().locator('td').allTextContents();
   assert.equal(cells[0], '100', 'zone sur l anneau vise');
-  assert.match(cells[3], /^(11h|12h|1h)$/, 'zone a la crown, ou regarde la camera');
+  assert.match(cells[4], /^(11h|12h|1h)$/, 'zone a la crown, ou regarde la camera');
   await q.setInputFiles('#dPhoto', ['icon-192.png', 'icon-512.png']);
   await q.waitForFunction(() => document.querySelectorAll('#dThumbs img').length === 2);
   await q.waitForTimeout(400);
@@ -374,14 +374,14 @@ try {
   await q.click('#v3d [data-tool="leak"]');
   await q.mouse.click(cx, cy);
   await rowCount(2, q);
-  const posOf = async (i) => (await q.locator('#rows tr').nth(i).locator('td').allTextContents()).slice(3, 4)[0];
-  const first = await q.locator('#rows tr').evaluateAll((r) => r.map((x) => x.cells[3].textContent));
+  const posOf = async (i) => (await q.locator('#rows tr').nth(i).locator('td').allTextContents()).slice(4, 5)[0];
+  const first = await q.locator('#rows tr').evaluateAll((r) => r.map((x) => x.cells[4].textContent));
   await tilt(70);
   await q.waitForTimeout(100);
   await q.click('#v3d [data-tool="leak"]');
   await q.mouse.click(cx, cy);
   await rowCount(3, q);
-  const after = await q.locator('#rows tr').evaluateAll((r) => r.map((x) => x.cells[3].textContent));
+  const after = await q.locator('#rows tr').evaluateAll((r) => r.map((x) => x.cells[4].textContent));
   assert.ok(after.some((p) => !first.includes(p)), 'le gabarit suit le gyroscope : ' + after);
   await q.click('#arFreeze');
   await tilt(0);

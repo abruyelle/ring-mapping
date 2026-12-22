@@ -1,6 +1,6 @@
 // App Preparation disponible hors ligne. Incrementer VERSION a chaque livraison.
 // Le nom ne commence pas par 'ring-mapping-' : l'app Terrain efface ces caches-la a chaque mise a jour.
-const VERSION = 'rm-prep-5'; // garder en phase avec APP_VERSION dans prep/prep.js
+const VERSION = 'rm-prep-6'; // garder en phase avec APP_VERSION dans prep/prep.js
 const FILES = [
   './', 'index.html', 'prep.css', 'wizard.css', 'prep.js', 'strings.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   '../styles.css', '../lib/xlsx.mini.min.js',

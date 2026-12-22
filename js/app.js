@@ -11,7 +11,7 @@ import { solvePose } from './pose.js';
 import { loadTunnelState } from './tunnel.js';
 import { offerFile, packetFile, readJSON, receiveData } from './exchange.js';
 
-const APP_VERSION = 'v21'; // garder en phase avec VERSION dans sw.js
+const APP_VERSION = 'v22'; // garder en phase avec VERSION dans sw.js
 const AXIS = 76;
 const TOP = 34;
 const MAP_H = 400;
@@ -264,7 +264,7 @@ function stats() {
   const ft = T.defects.filter((f) => f.type === 'crack').reduce((s, f) => s + crackLength(f.pts, T.layout, T.geo.circ), 0);
   const last = T.lastRing;
   $('stats').innerHTML = `<div><b>${T.rings.size} / ${T.total}</b><span>${tr('stat.rings')}</span></div>
-    <div><b>${last ? T.station(last) : '–'}</b><span>${tr('stat.front')}</span></div>
+    <div><b>${last ? T.clientCh(last) : '–'}</b><span>${tr('stat.front')}</span></div>
     <div><b>${open}</b><span>${tr('stat.open')}</span></div>
     <div><b>${lenText(ft)}</b><span>${tr('stat.cracks')}</span></div>`;
 }
@@ -281,7 +281,7 @@ function ringDetail(r) {
     return r.n >= a && r.n <= b;
   }).length;
   return `<h2>${tr('d.ring')} ${r.n}</h2>
-    <dl class="kv"><dt>${tr('col.station')}</dt><dd>${T.station(r.n)}</dd>
+    <dl class="kv"><dt>${tr('col.station')}</dt><dd>${T.clientCh(r.n)}</dd><dt>${tr('col.tunnelCh')}</dt><dd>${T.tunnelCh(r.n)}</dd>
     <dt>${tr('col.type')}</dt><dd>${esc(label)}, ${tr('mat.' + T.typeOf(label).material)}, ${lenText(T.layout.width(r.n))}</dd>
     <dt>${tr('d.keySet')}</dt><dd>K${esc(r.key)}</dd>${r.opt && r.opt !== r.key ? `<dt>${tr('d.keyOpt')}</dt><dd>K${esc(r.opt)}</dd>` : ''}
     <dt>${tr('d.laid')}</dt><dd>${esc(r.date) || '–'}</dd><dt>${tr('d.source')}</dt><dd>${tr(r.source === 'rfr' ? 'src.rfr' : 'src.manual')}</dd>
@@ -301,7 +301,7 @@ function segDetail(r, i) {
   const list = segDefects(r.n, i);
   return `<h2>${tr('d.ring')} ${r.n} · ${esc(T.geo.names[i])}</h2>
     <dl class="kv"><dt>${tr('col.segment')}</dt><dd>${esc(T.geo.names[i])}</dd><dt>${tr('col.position')}</dt><dd>${clock((b[i] + b[i + 1]) / 2)}</dd>
-    <dt>${tr('col.station')}</dt><dd>${T.station(r.n)}</dd><dt>${tr('d.keySet')}</dt><dd>K${esc(r.key)}</dd>
+    <dt>${tr('col.station')}</dt><dd>${T.clientCh(r.n)}</dd><dt>${tr('col.tunnelCh')}</dt><dd>${T.tunnelCh(r.n)}</dd><dt>${tr('d.keySet')}</dt><dd>K${esc(r.key)}</dd>
     <dt>${tr('d.defects')}</dt><dd>${list.length}</dd></dl>
     <div class="switch">${list.map((f) => `<button class="btn" type="button" data-def="${esc(f.id)}">${esc(tr('tool.' + f.type))}</button>`).join('')}</div>
     <p class="empty">${tr('d.segHint')}</p>`;
@@ -312,7 +312,7 @@ function defectForm(f) {
   const types = Object.keys(TYPES).filter((k) => !!TYPES[k].line === !!TYPES[f.type].line);
   const opts = (list, cur, label) => list.map((v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(label(v))}</option>`).join('');
   return `<h2>${esc(row.type)}</h2>
-    <dl class="kv"><dt>${tr('col.ring')}</dt><dd>${row.rings}</dd><dt>${tr('col.station')}</dt><dd>${row.station}</dd>
+    <dl class="kv"><dt>${tr('col.ring')}</dt><dd>${row.rings}</dd><dt>${tr('col.station')}</dt><dd>${row.station}</dd><dt>${tr('col.tunnelCh')}</dt><dd>${row.tunnelCh}</dd>
     <dt>${tr('col.segment')}</dt><dd>${esc(row.segment)}</dd><dt>${tr('col.position')}</dt><dd>${row.position}</dd>
     ${row.lengthText ? `<dt>${tr('col.length')}</dt><dd>${row.lengthText}</dd>` : ''}</dl>
     ${types.length > 1 ? `<label class="f">${tr('col.type')} <select id="dT">${opts(types, f.type, (k) => tr('tool.' + k))}</select></label>` : ''}
@@ -402,11 +402,11 @@ function table() {
   $('rows').innerHTML = list.map((f) => {
     const r = defectRow(f, T);
     const c = (key, html) => `<td data-label="${esc(tr('col.' + key))}">${html}</td>`;
-    return `<tr data-id="${esc(f.id)}" class="${f.id === S.sel ? 'on' : ''}">${c('ring', r.rings)}${c('station', r.station)}${c('segment', esc(r.segment))}${c('position', r.position)}
+    return `<tr data-id="${esc(f.id)}" class="${f.id === S.sel ? 'on' : ''}">${c('ring', r.rings)}${c('station', r.station)}${c('tunnelCh', r.tunnelCh)}${c('segment', esc(r.segment))}${c('position', r.position)}
       ${c('type', `<i class="dot" style="background:var(--${f.type})"></i>${esc(r.type)}`)}
       ${c('severity', `<span class="pill g${esc(f.g)}">${esc(r.severity)}</span>`)}${c('length', r.lengthText ?? '–')}${c('status', esc(r.status))}${c('photos', r.photos || '–')}${c('date', esc(r.date))}${c('by', esc(r.by))}${c('note', esc(r.note))}
       <td class="acts"><button class="btn mini" type="button" data-act="edit">${tr('act.edit')}</button><button class="btn mini danger" type="button" data-act="delete">${tr('act.delete')}</button></td></tr>`;
-  }).join('') || `<tr><td colspan="13" class="empty">${tr('reg.empty')}</td></tr>`;
+  }).join('') || `<tr><td colspan="14" class="empty">${tr('reg.empty')}</td></tr>`;
 }
 
 const onSmallScreen = () => matchMedia('(max-width: 900px)').matches;

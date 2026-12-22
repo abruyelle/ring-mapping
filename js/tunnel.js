@@ -25,14 +25,26 @@ export function tunnelState(project, cfg, rings, defects, offsetM) {
     get lastRing() {
       return this.rings.size ? Math.max(...this.rings.keys()) : 0;
     },
-    station(n) {
+    // Tunnel Chainage : PM du guidage (m), en pieds ; anneau sans PM : depuis le plus proche qui en a un.
+    pmFt(n) {
       const r = this.rings.get(n);
-      if (r?.pm != null && this.offsetM != null) return stationText(stationFt(r.pm, this.offsetM));
+      if (r?.pm != null) return stationFt(r.pm, 0);
       const ref = [...this.rings.values()].find((q) => q.pm != null);
-      if (ref && this.offsetM != null) {
-        return stationText(stationFt(ref.pm, this.offsetM) + this.layout.start[n] - this.layout.start[ref.n]);
-      }
-      return '–';
+      return ref ? stationFt(ref.pm, 0) + this.layout.start[n] - this.layout.start[ref.n] : null;
+    },
+    // Tunnel Chainage affiche dans l'unite du projet.
+    tunnelCh(n) {
+      const ft = this.pmFt(n);
+      if (ft == null) return '–';
+      return project.unit === 'm' ? `${(ft * 1200 / 3937).toFixed(3)} m` : `${ft.toFixed(2)} ft`;
+    },
+    // Client Chainage : (PM + decalage du tunnel), au format 185+99.21.
+    clientCh(n) {
+      const ft = this.pmFt(n);
+      return ft != null && this.offsetM != null ? stationText(ft + stationFt(this.offsetM, 0)) : '–';
+    },
+    station(n) {
+      return this.clientCh(n);
     },
   };
 }

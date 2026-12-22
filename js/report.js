@@ -23,7 +23,8 @@ export function defectRow(f, t) {
   return {
     id: f.id.slice(0, 8),
     rings: a === b ? String(a) : a + '–' + b,
-    station: t.station(a),
+    station: t.clientCh(a),
+    tunnelCh: t.tunnelCh(a),
     segment: ring ? t.geo.segAt(ring.key, p.d) : '',
     position: clock(p.d),
     type: tr('tool.' + f.type),
@@ -83,8 +84,8 @@ export async function buildReport(root, t, author) {
   if (!built) html += `<p>${tr('r.none')}</p>`;
   const rows = sortDefects(t.defects).map((f) => defectRow(f, t));
   if (rows.length) {
-    html += `<table class="r-table"><thead><tr><th>${tr('col.ring')}</th><th>${tr('col.station')}</th><th>${tr('r.seg')}</th><th>${tr('r.pos')}</th><th>${tr('col.type')}</th><th>${tr('col.severity')}</th><th>${tr('col.length')}</th><th>${tr('col.status')}</th><th>${tr('col.date')}</th><th>${tr('col.by')}</th><th>${tr('col.note')}</th></tr></thead><tbody>`
-      + rows.map((r) => `<tr><td>${r.rings}</td><td>${esc(r.station)}</td><td>${esc(r.segment)}</td><td>${r.position}</td><td>${esc(r.type)}</td><td>${esc(r.severity)}</td><td>${r.lengthText ?? ''}</td><td>${esc(r.status)}</td><td>${esc(r.date)}</td><td>${esc(r.by)}</td><td>${esc(r.note)}</td></tr>`).join('')
+    html += `<table class="r-table"><thead><tr><th>${tr('col.ring')}</th><th>${tr('col.station')}</th><th>${tr('col.tunnelCh')}</th><th>${tr('r.seg')}</th><th>${tr('r.pos')}</th><th>${tr('col.type')}</th><th>${tr('col.severity')}</th><th>${tr('col.length')}</th><th>${tr('col.status')}</th><th>${tr('col.date')}</th><th>${tr('col.by')}</th><th>${tr('col.note')}</th></tr></thead><tbody>`
+      + rows.map((r) => `<tr><td>${r.rings}</td><td>${esc(r.station)}</td><td>${esc(r.tunnelCh)}</td><td>${esc(r.segment)}</td><td>${r.position}</td><td>${esc(r.type)}</td><td>${esc(r.severity)}</td><td>${r.lengthText ?? ''}</td><td>${esc(r.status)}</td><td>${esc(r.date)}</td><td>${esc(r.by)}</td><td>${esc(r.note)}</td></tr>`).join('')
       + '</tbody></table>';
   }
   let cards = '';
@@ -93,7 +94,7 @@ export async function buildReport(root, t, author) {
     if (!photos.length) continue;
     const r = defectRow(f, t);
     cards += `<article class="r-card"><h3>${esc(r.type)} · ${tr('col.ring')} ${r.rings} · ${esc(r.segment)} · ${r.position} · ${esc(r.severity)}</h3>
-      <p>${esc(r.station)} · ${esc(r.status)} · ${esc(r.date)}${r.by ? ' · ' + esc(r.by) : ''}${r.note ? ' · ' + esc(r.note) : ''}</p>
+      <p>${esc(tr('col.station'))} ${esc(r.station)} · ${esc(tr('col.tunnelCh'))} ${esc(r.tunnelCh)} · ${esc(r.status)} · ${esc(r.date)}${r.by ? ' · ' + esc(r.by) : ''}${r.note ? ' · ' + esc(r.note) : ''}</p>
       <div class="r-photos">${photos.map((p) => `<img alt="" src="${esc(p.data)}">`).join('')}</div></article>`;
   }
   if (cards) html += `<h2 class="r-sec">${tr('r.photos')}</h2>${cards}`;
@@ -106,7 +107,7 @@ export function exportExcel(t) {
   const defects = sortDefects(t.defects).map((f) => {
     const r = defectRow(f, t);
     return {
-      [tr('x.id')]: r.id, [tr('x.tunnel')]: t.name, [tr('col.ring')]: r.rings, [tr('col.station')]: r.station,
+      [tr('x.id')]: r.id, [tr('x.tunnel')]: t.name, [tr('col.ring')]: r.rings, [tr('col.station')]: r.station, [tr('col.tunnelCh')]: r.tunnelCh,
       [tr('col.segment')]: r.segment, [tr('col.position')]: r.position, [tr('col.type')]: r.type,
       [tr('col.severity')]: r.severity, [tr('col.length') + u]: r.length, [tr('col.status')]: r.status,
       [tr('col.photos')]: r.photos,
@@ -116,7 +117,7 @@ export function exportExcel(t) {
   const rings = [...t.rings.values()].sort((a, b) => a.n - b.n).map((r) => {
     const label = t.layout.label(r.n);
     return {
-      [tr('col.ring')]: r.n, [tr('col.station')]: t.station(r.n), [tr('x.pm')]: r.pm ?? null, [tr('col.type')]: label,
+      [tr('col.ring')]: r.n, [tr('col.station')]: t.clientCh(r.n), [tr('col.tunnelCh')]: t.tunnelCh(r.n), [tr('x.pm')]: r.pm ?? null, [tr('col.type')]: label,
       [tr('x.material')]: tr('mat.' + t.typeOf(label).material), [tr('x.width') + u]: lenNumber(t.layout.width(r.n)),
       [tr('d.keySet')]: 'K' + r.key, [tr('d.keyOpt')]: r.opt ? 'K' + r.opt : '', [tr('d.laid')]: r.date,
       [tr('x.src')]: tr(r.source === 'rfr' ? 'src.rfr' : 'src.manual'),
