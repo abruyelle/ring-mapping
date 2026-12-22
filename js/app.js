@@ -7,11 +7,12 @@ import { applyI18n, lenText, prefs, stationText, t as tr } from './i18n.js';
 import { buildReport, defectRow, exportExcel, ringSpan, sortDefects } from './report.js';
 import { Ring3D, Tunnel3D } from './view3d.js';
 import { compressImage } from './photos.js';
+import { solvePose } from './pose.js';
 import {
   FORMAT, TEMPLATE, cleanImport, normalizeProject, parseSegments, parseTunnels, parseTypes, segmentsText, tunnelsText, typesText,
 } from './project.js';
 
-const APP_VERSION = 'v15'; // garder en phase avec VERSION dans sw.js
+const APP_VERSION = 'v16'; // garder en phase avec VERSION dans sw.js
 const AXIS = 76;
 const TOP = 34;
 const MAP_H = 400;
@@ -504,6 +505,7 @@ function setTool(k) {
   if (k === 'view') S.moving = null;
   document.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tool === k));
   canvas.classList.toggle('drawing', k !== 'view');
+  if (S.v3d) R3.request(); // reperes de calage seulement en consultation
 }
 
 let toastTimer;
@@ -601,6 +603,7 @@ function show3D(n, deg) {
   const b = Math.min(T.total, n + 1);
   const s = T.layout.start;
   S.ringSel = n;
+  S.range = [a, b];
   R3.setRange(s[a], s[b + 1], s[n], s[n + 1], T.geo.circ / (2 * Math.PI));
   markSeg();
   if (deg !== undefined) R3.look(deg);
@@ -614,6 +617,7 @@ function show3D(n, deg) {
 async function open3D(n, deg) {
   try {
     R3 ??= await Ring3D.create(c3, paint3D);
+    R3.after = drawPins;
   } catch {
     say(tr('msg.no3d'));
     return;
@@ -631,7 +635,7 @@ function setMode3D(mode) {
   R3.setMode(mode);
   document.querySelectorAll('[data-m3d]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m3d === mode));
   $('v3d').dataset.mode = mode;
-  $('v3dHelp').textContent = tr('help.' + mode);
+  showHelp3D();
   showFreeze();
   if (mode === 'ar') startCamera();
 }
@@ -670,14 +674,17 @@ function stopCamera() {
   video.srcObject = null;
   video.hidden = true;
   still.hidden = true;
+  clearPins();
   if (R3) R3.frozen = false;
 }
 
 // Figer l'image : le gabarit ne bouge plus, on dessine calmement, et la photo est gardee.
+// Reprendre la video abandonne le calage, fait pour l'image figee.
 function freezeCamera() {
   if (R3.frozen) {
     R3.frozen = false;
     still.hidden = true;
+    clearPins();
     video.play().catch(() => {});
   } else {
     if (!video.videoWidth) return say(tr('msg.noCamera'));
@@ -695,9 +702,230 @@ $('arFile').addEventListener('change', async (e) => {
   await still.decode();
   still.hidden = false;
   video.pause();
+  clearPins();
   R3.frozen = true;
   showFreeze();
 });
+
+// --- Calage par points ---------------------------------------------------
+// Chaque point relie un croisement de joints du gabarit a sa place sur la photo, en pixels de l'image :
+// le calage tient meme si la vue change de taille. L'appareil peut etre loin de l'axe.
+const pinsCanvas = $('arPins');
+S.pins = [];
+let pinDrag = null; // { pin, dx, dy, x, y } pendant qu'un point suit le doigt
+
+function arImage() {
+  if (!still.hidden && still.naturalWidth) return { source: still, iw: still.naturalWidth, ih: still.naturalHeight };
+  if (video.videoWidth) return { source: video, iw: video.videoWidth, ih: video.videoHeight };
+  return null;
+}
+
+// Croisements des joints longitudinaux avec les faces des anneaux montes de la vue.
+function jointCorners() {
+  if (!S.range) return [];
+  const out = new Map();
+  const s = T.layout.start;
+  const O = T.geo.offsets;
+  for (let n = S.range[0]; n <= S.range[1]; n++) {
+    const r = T.rings.get(n);
+    if (!r) continue;
+    const b = T.geo.bounds(r.key);
+    for (let i = 0; i < T.geo.n; i++) {
+      for (const c of [{ ft: s[n], d: wrapDeg(b[i] + O[i]) }, { ft: s[n + 1], d: wrapDeg(b[i] - O[i]) }]) {
+        out.set(`${c.ft.toFixed(3)}|${c.d.toFixed(1)}`, c); // joints alignes de deux anneaux : un seul croisement
+      }
+    }
+  }
+  return [...out.values()];
+}
+
+function clearPins() {
+  S.pins = [];
+  S.poseBase = null;
+  pinDrag = null;
+  if (!R3) return;
+  R3.setPose(null);
+  showHelp3D();
+}
+
+function showHelp3D() {
+  if (!R3) return;
+  let text = tr('help.' + R3.mode);
+  if (R3.mode === 'ar' && S.pins.length) {
+    const img = arImage();
+    const e = img ? Math.round((S.rms ?? 0) * R3.coverScale(img.iw, img.ih)) : 0;
+    text = tr('help.arPins', { n: S.pins.length, e }) + ' ' + tr(S.pins.length < 5 ? 'help.arMore' : 'help.arGood');
+  }
+  $('v3dHelp').textContent = text;
+  $('arReset').disabled = !S.pins.length;
+}
+
+function solvePins() {
+  const img = arImage();
+  if (!img || !S.pins.length) return;
+  const pins = S.pins.map((p) => ({ X: R3.world(p.ft, p.d), at: p.at }));
+  const res = solvePose({ pins, iw: img.iw, ih: img.ih, start: R3.pose ?? S.poseBase, prior: S.poseBase, radius: R3.radius });
+  S.rms = res.rms;
+  R3.setPose({ q: res.q, t: res.t, F: res.F, iw: img.iw, ih: img.ih });
+  showHelp3D();
+}
+
+function viewPoint(e) {
+  const b = c3.getBoundingClientRect();
+  return [e.clientX - b.left, e.clientY - b.top];
+}
+const toImage = ([x, y], img) => {
+  const k = R3.coverScale(img.iw, img.ih);
+  return [img.iw / 2 + (x - c3.clientWidth / 2) / k, img.ih / 2 + (y - c3.clientHeight / 2) / k];
+};
+const fromImage = ([x, y], img) => {
+  const k = R3.coverScale(img.iw, img.ih);
+  return [c3.clientWidth / 2 + (x - img.iw / 2) * k, c3.clientHeight / 2 + (y - img.ih / 2) * k];
+};
+
+// Un doigt pose sur un point deja cale le reprend ; pres d'un rond du gabarit, il cree un point.
+function grabPin(e) {
+  if (R3.mode !== 'ar' || S.tool !== 'view' || fingers.size > 1) return false;
+  const at = viewPoint(e);
+  const near = (p, limit) => p && Math.hypot(p[0] - at[0], p[1] - at[1]) < limit;
+  let img = arImage();
+  const pinned = img && S.pins.find((p) => near(fromImage(p.at, img), 30));
+  if (pinned) {
+    const s = fromImage(pinned.at, img);
+    pinDrag = { pin: pinned, dx: s[0] - at[0], dy: s[1] - at[1], x: at[0], y: at[1] };
+    R3.request();
+    return true;
+  }
+  let best = null;
+  let bestD = 40;
+  for (const c of jointCorners()) {
+    const s = R3.toScreen(R3.world(c.ft, c.d));
+    const d = s ? Math.hypot(s[0] - at[0], s[1] - at[1]) : Infinity;
+    if (d < bestD) [best, bestD] = [{ ...c, s }, d];
+  }
+  if (!best) return false;
+  if (!R3.frozen) {
+    if (!video.videoWidth) {
+      say(tr('msg.noCamera'));
+      return true;
+    }
+    freezeCamera();
+  }
+  img = arImage();
+  S.poseBase ??= R3.currentPose(img.iw, img.ih);
+  S.pins = S.pins.filter((p) => !(p.ft === best.ft && p.d === best.d));
+  const pin = { ft: best.ft, d: best.d, at: toImage(best.s, img) };
+  S.pins.push(pin);
+  pinDrag = { pin, dx: best.s[0] - at[0], dy: best.s[1] - at[1], x: at[0], y: at[1] };
+  showHelp3D();
+  R3.request();
+  return true;
+}
+
+function movePin(e) {
+  const img = arImage();
+  const [x, y] = viewPoint(e);
+  Object.assign(pinDrag, { x, y });
+  pinDrag.pin.at = toImage([x + pinDrag.dx, y + pinDrag.dy], img);
+  solvePins();
+}
+
+// Ronds blancs : croisements du gabarit a attraper. Points oranges : places sur la photo, reliees au gabarit.
+function drawPins() {
+  const c = pinsCanvas;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const [w, h] = [c.clientWidth, c.clientHeight];
+  if (c.width !== Math.round(w * dpr)) c.width = Math.round(w * dpr);
+  if (c.height !== Math.round(h * dpr)) c.height = Math.round(h * dpr);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!S.v3d || R3.mode !== 'ar' || S.tool !== 'view') return;
+  const img = arImage();
+  const key = (p) => `${p.ft}|${p.d}`;
+  const pinned = new Set(S.pins.map(key));
+  ctx.lineWidth = 2;
+  for (const corner of jointCorners()) {
+    if (pinned.has(key(corner))) continue;
+    const s = R3.toScreen(R3.world(corner.ft, corner.d));
+    if (!s || s[0] < -20 || s[1] < -20 || s[0] > w + 20 || s[1] > h + 20) continue;
+    ctx.beginPath();
+    ctx.arc(s[0], s[1], 9, 0, 2 * Math.PI);
+    ctx.strokeStyle = 'rgba(0,0,0,.6)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  if (!img) return;
+  for (const pin of S.pins) {
+    const p = fromImage(pin.at, img);
+    const s = R3.toScreen(R3.world(pin.ft, pin.d));
+    if (s) {
+      ctx.beginPath();
+      ctx.moveTo(s[0], s[1]);
+      ctx.lineTo(p[0], p[1]);
+      ctx.strokeStyle = '#FFD23F';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 7, 0, 2 * Math.PI);
+    ctx.fillStyle = pinDrag?.pin === pin ? '#FFD23F' : '#E8541E';
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  if (pinDrag) drawLoupe(ctx, img, w);
+}
+
+// Loupe au-dessus du doigt : le croisement de la photo se place sous la croix, sans etre cache.
+function drawLoupe(ctx, img, w) {
+  const R = 64;
+  const zoom = 3;
+  const p = fromImage(pinDrag.pin.at, img);
+  const cx = Math.max(R + 4, Math.min(w - R - 4, pinDrag.x));
+  const cy = pinDrag.y - R - 56 > R + 4 ? pinDrag.y - R - 56 : pinDrag.y + R + 56;
+  const half = R / zoom / R3.coverScale(img.iw, img.ih); // demi-cote vu, en pixels de l'image
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, 2 * Math.PI);
+  ctx.fillStyle = '#23282D';
+  ctx.fill();
+  ctx.clip();
+  try {
+    ctx.drawImage(img.source, pinDrag.pin.at[0] - half, pinDrag.pin.at[1] - half, 2 * half, 2 * half, cx - R, cy - R, 2 * R, 2 * R);
+  } catch {
+    // image pas encore lisible : la loupe reste vide
+  }
+  // Gabarit autour du point, agrandi comme la photo.
+  const s = R3.toScreen(R3.world(pinDrag.pin.ft, pinDrag.pin.d));
+  if (s) {
+    ctx.beginPath();
+    ctx.arc(cx + (s[0] - p[0]) * zoom, cy + (s[1] - p[1]) * zoom, 9, 0, 2 * Math.PI);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.beginPath();
+  ctx.moveTo(cx - 14, cy);
+  ctx.lineTo(cx + 14, cy);
+  ctx.moveTo(cx, cy - 14);
+  ctx.lineTo(cx, cy + 14);
+  ctx.strokeStyle = '#E8541E';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, 2 * Math.PI);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+$('arReset').onclick = () => clearPins();
 
 async function attachFrozenPhoto(f) {
   if (!S.v3d || R3.mode !== 'ar' || !R3.frozen) return;
@@ -782,6 +1010,14 @@ c3.addEventListener('pointerdown', (e) => {
   if (fingers.size > 1) {
     S.draft = null;
     R3.setDraft(null);
+    if (pinDrag) {
+      pinDrag = null;
+      R3.request();
+    }
+    return;
+  }
+  if (grabPin(e)) {
+    gesture.moved = true; // pas de selection de segment au lacher
     return;
   }
   if (S.tool === 'view') return;
@@ -794,6 +1030,7 @@ c3.addEventListener('pointerdown', (e) => {
 c3.addEventListener('pointermove', (e) => {
   if (!fingers.has(e.pointerId)) return;
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinDrag) return movePin(e);
   if (S.draft) {
     const p = hit3D(e);
     if (p) S.draft.push(p);
@@ -801,6 +1038,7 @@ c3.addEventListener('pointermove', (e) => {
     return;
   }
   if (S.tool !== 'view' && fingers.size < 2) return;
+  if (R3.pose) return; // gabarit cale sur la photo : on ne le bouge plus a la main
   const [x, y] = centroid();
   const [dx, dy] = [x - gesture.at[0], y - gesture.at[1]];
   if (Math.hypot(dx, dy) > 3) gesture.moved = true;
@@ -816,6 +1054,11 @@ c3.addEventListener('pointermove', (e) => {
 });
 function release(e) {
   fingers.delete(e.pointerId);
+  if (pinDrag) {
+    pinDrag = null;
+    R3.request();
+    return;
+  }
   if (S.draft && !fingers.size) return finishDraft();
   if (fingers.size) {
     gesture = { at: centroid(), spread: spread(), angle: angle(), moved: true };
@@ -1048,7 +1291,7 @@ $('lang').onchange = async (e) => {
   await store.setMeta('lang', prefs.lang);
   applyI18n();
   if (S.v3d) {
-    $('v3dHelp').textContent = tr('help.' + R3.mode);
+    showHelp3D();
     showFreeze();
   }
   if (T) refresh();

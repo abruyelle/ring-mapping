@@ -60,9 +60,37 @@ export class Ring3D {
     this.base = new THREE.Quaternion();
     this.delta = new THREE.Quaternion();
     this.device = null;
+    this.pose = null; // calage par points sur la photo : { q, t, F, iw, ih }
+    this.after = null; // appele apres chaque image, pour les reperes dessines par-dessus
     this.raf = 0;
     this.stale = true;
     this.setMode('model');
+  }
+
+  // Le calage fixe la camera : position hors axe, orientation et focale de l'objectif.
+  setPose(pose) {
+    this.pose = pose;
+    this.request();
+  }
+
+  // Echelle entre l'image et l'ecran : la photo remplit la vue en debordant (object-fit: cover).
+  coverScale(iw, ih) {
+    return Math.max(this.canvas.clientWidth / iw, this.canvas.clientHeight / ih);
+  }
+
+  // Visee actuelle exprimee comme un calage, point de depart du calage par points.
+  currentPose(iw, ih) {
+    this.aim();
+    const cam = this.camera;
+    const F = this.canvas.clientHeight / 2 / Math.tan(rad(cam.fov) / 2) / this.coverScale(iw, ih);
+    return { q: cam.quaternion.toArray(), t: cam.position.toArray(), F };
+  }
+
+  // Position a l'ecran (pixels CSS de la vue) d'un point 3D, ou null s'il est derriere.
+  toScreen(p) {
+    const v = new THREE.Vector3(...p).project(this.camera);
+    if (v.z > 1 || v.z < -1) return null;
+    return [((v.x + 1) / 2) * this.canvas.clientWidth, ((1 - v.y) / 2) * this.canvas.clientHeight];
   }
 
   setMode(mode) {
@@ -76,6 +104,7 @@ export class Ring3D {
     this.roll = 0;
     this.base.identity();
     this.device = null;
+    this.pose = null;
     this.frozen = false;
     this.invalidate();
   }
@@ -106,7 +135,10 @@ export class Ring3D {
 
   // Anneau selectionne de ringFrom a ringTo, voisins compris de fromFt a toFt.
   setRange(fromFt, toFt, ringFrom, ringTo, radius) {
+    const before = this.centerFt;
     Object.assign(this, { fromFt, toFt, ringFrom, ringTo, centerFt: (ringFrom + ringTo) / 2, radius });
+    // Le repere suit l'anneau choisi : l'appareil cale reste a sa place dans le tunnel.
+    if (this.pose && before !== undefined) this.pose.t[2] += this.centerFt - before;
     this.mesh.geometry = this.tube(fromFt, toFt, 1);
     this.inner.geometry = this.tube(ringFrom, ringTo, 1);
     this.outer.geometry = this.tube(ringFrom, ringTo, THICK);
@@ -240,6 +272,17 @@ export class Ring3D {
       cam.lookAt(0, 0, 0);
       return;
     }
+    if (this.mode === 'ar' && this.pose) {
+      const { q, t, F, iw, ih } = this.pose;
+      const fov = (2 * Math.atan(this.canvas.clientHeight / (2 * F * this.coverScale(iw, ih))) * 180) / Math.PI;
+      if (Math.abs(cam.fov - fov) > 1e-9) {
+        cam.fov = fov;
+        cam.updateProjectionMatrix();
+      }
+      cam.position.set(...t);
+      cam.quaternion.set(...q);
+      return;
+    }
     cam.position.set(0, 0, 0);
     const y = rad(this.yaw);
     const t = rad(this.tilt);
@@ -260,6 +303,7 @@ export class Ring3D {
     }
     this.aim();
     this.renderer.render(this.scene, this.camera);
+    this.after?.();
   }
 
   invalidate() {

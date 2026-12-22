@@ -323,6 +323,46 @@ try {
   await q.waitForFunction(() => document.querySelectorAll('#dThumbs img').length === 1);
   await q.waitForTimeout(400);
   await q.screenshot({ path: join(out, '6-camera.png') });
+
+  // Calage par points : un rond blanc du gabarit glisse sur la photo, le gabarit suit.
+  const ringAt = (avoid) => q.evaluate((av) => {
+    const c = document.getElementById('arPins');
+    const k = c.width / c.clientWidth;
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const b = c.getBoundingClientRect();
+    for (let y = 60; y < c.height - 60; y += 3) for (let x = 60; x < c.width - 60; x += 3) {
+      const i = (y * c.width + x) * 4;
+      if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250 && d[i + 3] > 250) {
+        const p = [b.left + x / k, b.top + y / k];
+        if (av.every((a) => Math.hypot(a[0] - p[0], a[1] - p[1]) > 120)) return p;
+      }
+    }
+    return null;
+  }, avoid);
+  const pinned = [];
+  for (const [dx, dy] of [[25, 15], [-20, 25]]) {
+    const at = await ringAt(pinned);
+    assert.ok(at, 'rond du gabarit visible');
+    await q.mouse.move(at[0], at[1]);
+    await q.mouse.down();
+    await q.mouse.move(at[0] + dx, at[1] + dy, { steps: 6 });
+    await q.screenshot({ path: join(out, `6-calage-${pinned.length + 1}.png`) }); // loupe pendant le glisser
+    await q.mouse.up();
+    await q.waitForTimeout(150); // loupe effacee
+    pinned.push([at[0] + dx, at[1] + dy]);
+  }
+  assert.match(await q.textContent('#v3dHelp'), /^2 croisement\(s\) calé\(s\), écart moyen \d+ px/, 'deux points cales');
+  assert.equal(await q.locator('#arReset').isDisabled(), false);
+  await q.click('#v3d [data-tool="other"]');
+  await q.mouse.click(cx, cy);
+  await rowCount(5, q);
+  assert.equal((await q.locator('#rows tr[data-id]:has-text("Autre") td').allTextContents())[0], '100', 'defaut place sur le gabarit cale');
+  await q.click('#dDel');
+  await rowCount(4, q);
+  await q.click('#arReset');
+  assert.equal(await q.locator('#arReset').isDisabled(), true);
+  assert.doesNotMatch(await q.textContent('#v3dHelp'), /croisement\(s\) calé/);
+
   await q.click('[data-m3d="model"]');
   await q.waitForTimeout(300);
   await q.screenshot({ path: join(out, '6-modele.png') });
