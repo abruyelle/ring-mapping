@@ -16,7 +16,7 @@ const TXT = {
     sub: 'Ring Mapping · projet', 'title.new': 'Nouveau projet', 'title.edit': 'Modifier le projet', open: 'Ouvrir un fichier projet', close: 'Fermer',
     's.projet': 'Projet', 's.anneau': 'Anneau', 's.types': 'Types d’anneau', 's.tunnels': 'Tunnels', 's.rfr': 'Guidage RFR', 's.trace': 'Tracé 3D', 's.export': 'Vérifier et enregistrer',
     'st.ok': 'OK', 'st.warn': 'À voir', 'st.err': 'À corriger', 'st.opt': 'Optionnel', 'st.ready': 'Prêt', prev: '← Précédent', next: 'Suivant →', optional: 'optionnel',
-    'e.name': 'Donnez un nom au projet.', 'e.idUsed': 'Un autre projet de cet appareil a déjà l’identifiant {id} : changez le nom.',
+    'e.name': 'Donnez un nom au projet.', 'e.idUsed': 'Un projet {id} existe déjà sur ce PC. Un projet peut contenir plusieurs tunnels : ouvrez-le pour en ajouter un, ou changez le nom.',
     'e.circ': 'La circonférence doit être un nombre positif.', 'e.taper': 'Le biseau de clé doit être positif ou nul.', 'e.keys': 'Le nombre de positions de clé doit être un entier.',
     'e.segMin': 'Il faut au moins 3 segments.', 'e.segName': 'Chaque segment doit avoir un nom.', 'e.segDup': 'Deux segments portent le même nom.',
     'e.segDeg': 'Chaque angle de segment doit être positif.', 'e.segSum': 'La somme des angles fait {s}° au lieu de 360°.',
@@ -28,7 +28,7 @@ const TXT = {
     'e.tunTotal': 'Tunnel {t} : nombre d’anneaux invalide.', 'e.planEmpty': 'Tunnel {t} : le plan des types est vide.',
     'e.planRange': 'Tunnel {t} : un numéro d’anneau du plan est hors limites.', 'e.planDup': 'Tunnel {t} : deux changements de type au même anneau.',
     'e.planType': 'Tunnel {t} : le plan utilise un type qui n’existe pas.', 'w.planStart': 'Tunnel {t} : le plan ne commence pas à l’anneau 1.',
-    'e.offset': 'Tunnel {t} : décalage de chaînage invalide.', 'w.offset': 'Tunnel {t} : sans décalage de chaînage, les stations ne s’afficheront pas.',
+    'e.offset': 'Tunnel {t} : décalage de chaînage invalide.', 'w.offset': 'Tunnel {t} : décalage de chaînage vide. Rien à faire : il sera lu dans le premier fichier RFR importé (les stations s’afficheront ensuite).',
     'w.tunGone': 'Tunnel {t} retiré : ses anneaux et défauts déjà relevés ne seront plus affichés.',
     'e.rfrCols': 'Les quatre colonnes du RFR doivent être renseignées.', 'e.rfrMissing': 'Colonnes absentes du fichier lu : {c}.', 'w.rfrNone': 'Aucun RFR lu : les noms de colonnes n’ont pas pu être vérifiés.',
     'e.axisPts': 'Le tracé doit contenir au moins 2 points.', 'w.axisStart': 'Tunnel {t} : sans abscisse de départ, il n’apparaîtra pas en 3D.',
@@ -42,9 +42,11 @@ const TXT = {
     up: 'Monter', down: 'Descendre', del: 'Supprimer',
     'lead.types': 'Un code par type d’anneau, tel qu’il apparaît sur le plan de pose. La largeur sert à placer chaque anneau le long du tunnel ; les anneaux plus étroits sont dessinés plus fins sur la carte. Le biseau de clé peut changer d’un type à l’autre (ex. anneaux de 4 ft et de 5 ft) : 0 si clé droite.',
     'c.code': 'Code', 'c.mat': 'Matériau', 'c.width': 'Largeur ({u})', 'c.taper': 'Biseau de clé ({u})', 'c.rings': 'Anneaux', 'b.typeAdd': '+ Type', 'usedInPlan': 'Utilisé dans un plan',
-    'lead.tunnels': 'Pour chaque tunnel : le nombre d’anneaux prévus et le plan des types, c’est-à-dire l’anneau à partir duquel chaque type commence. Le décalage de chaînage s’ajoute au PM du guidage pour donner la station.',
+    'lead.tunnels': 'Pour chaque tunnel : le nombre d’anneaux prévus et le plan des types, c’est-à-dire l’anneau à partir duquel chaque type commence. Station = (PM du guidage + décalage) en mètres, convertie en pieds. Le décalage se lit tout seul dans le fichier RFR (valeur après RingState) : laissez-le vide, il sera rempli au premier import RFR. Un projet regroupe autant de tunnels ou de sections que nécessaire (ex. 4 TBM, 14 sections) : « + Tunnel » ou « Dupliquer ».',
+    'f.tbm': 'TBM / groupe', 'h.tbm': 'facultatif : regroupe les sections', 'tun.dup': 'Dupliquer', 'copy': 'copie',
+    'b.openExisting': 'Ouvrir ce projet pour lui ajouter un tunnel', 'openedExisting': 'Projet « {p} » ouvert : ajoutez le tunnel avec « + Tunnel » ou « Dupliquer ».',
     'tun.del': 'Supprimer le tunnel', 'f.tunId': 'Identifiant', 'h.tunId': 'court, sans espace', 'h.tunIdKept': 'conservé : il relie les données', 'f.tunName': 'Nom affiché',
-    'f.total': 'Nombre d’anneaux', 'f.offset': 'Décalage de chaînage (m)', 'h.offset': 'vide si inconnu', 'tun.n': 'Tunnel {n}',
+    'f.total': 'Nombre d’anneaux', 'f.offset': 'Décalage de chaînage (m)', 'h.offset': 'vide : lu au 1er import RFR', 'tun.n': 'Tunnel {n}',
     'c.from': 'À partir de l’anneau', 'c.type': 'Type', 'c.to': 'Jusqu’à', 'c.nb': 'Nb', 'b.planAdd': '+ Changement de type', 'b.planSort': 'Trier',
     'paste.sum': 'Coller le plan depuis Excel', 'paste.help': 'Deux colonnes : premier anneau, type. Une ligne par changement. Le plan actuel est remplacé.', 'b.paste': 'Remplacer le plan', 'b.tunAdd': '+ Tunnel',
     'paste.none': 'Aucune ligne « anneau, type » reconnue.', 'paste.ok': '{n} changements de type importés.',
@@ -75,7 +77,7 @@ const TXT = {
     sub: 'Ring Mapping · project', 'title.new': 'New project', 'title.edit': 'Edit project', open: 'Open a project file', close: 'Close',
     's.projet': 'Project', 's.anneau': 'Ring', 's.types': 'Ring types', 's.tunnels': 'Tunnels', 's.rfr': 'RFR guidance', 's.trace': '3D alignment', 's.export': 'Check and save',
     'st.ok': 'OK', 'st.warn': 'Check', 'st.err': 'Fix', 'st.opt': 'Optional', 'st.ready': 'Ready', prev: '← Previous', next: 'Next →', optional: 'optional',
-    'e.name': 'Give the project a name.', 'e.idUsed': 'Another project on this device already uses the id {id}: change the name.',
+    'e.name': 'Give the project a name.', 'e.idUsed': 'A project {id} already exists on this PC. A project can hold several tunnels: open it to add one, or change the name.',
     'e.circ': 'The circumference must be a positive number.', 'e.taper': 'The key taper must be zero or positive.', 'e.keys': 'The number of key positions must be a whole number.',
     'e.segMin': 'At least 3 segments are needed.', 'e.segName': 'Each segment needs a name.', 'e.segDup': 'Two segments have the same name.',
     'e.segDeg': 'Each segment angle must be positive.', 'e.segSum': 'Angles add up to {s}° instead of 360°.',
@@ -87,7 +89,7 @@ const TXT = {
     'e.tunTotal': 'Tunnel {t}: invalid ring count.', 'e.planEmpty': 'Tunnel {t}: the type plan is empty.',
     'e.planRange': 'Tunnel {t}: a ring number in the plan is out of range.', 'e.planDup': 'Tunnel {t}: two type changes at the same ring.',
     'e.planType': 'Tunnel {t}: the plan uses a type that does not exist.', 'w.planStart': 'Tunnel {t}: the plan does not start at ring 1.',
-    'e.offset': 'Tunnel {t}: invalid chainage offset.', 'w.offset': 'Tunnel {t}: without a chainage offset, stations will not be shown.',
+    'e.offset': 'Tunnel {t}: invalid chainage offset.', 'w.offset': 'Tunnel {t}: chainage offset blank. Nothing to do: it is read from the first RFR file imported (stations show after that).',
     'w.tunGone': 'Tunnel {t} removed: its rings and defects already recorded will no longer be shown.',
     'e.rfrCols': 'All four RFR columns must be filled in.', 'e.rfrMissing': 'Columns missing from the file read: {c}.', 'w.rfrNone': 'No RFR read: column names could not be checked.',
     'e.axisPts': 'The alignment needs at least 2 points.', 'w.axisStart': 'Tunnel {t}: without a start position it will not appear in 3D.',
@@ -101,9 +103,11 @@ const TXT = {
     up: 'Move up', down: 'Move down', del: 'Delete',
     'lead.types': 'One code per ring type, as shown on the ring build plan. The width places each ring along the tunnel; narrower rings are drawn thinner on the map. The key taper can differ between types (e.g. 4 ft and 5 ft rings): 0 for a straight key.',
     'c.code': 'Code', 'c.mat': 'Material', 'c.width': 'Width ({u})', 'c.taper': 'Key taper ({u})', 'c.rings': 'Rings', 'b.typeAdd': '+ Type', 'usedInPlan': 'Used in a plan',
-    'lead.tunnels': 'For each tunnel: the planned ring count and the type plan, i.e. the ring where each type starts. The chainage offset is added to the guidance PM to give the station.',
+    'lead.tunnels': 'For each tunnel: the planned ring count and the type plan, i.e. the ring where each type starts. Station = (guidance PM + offset) in meters, converted to feet. The offset is read from the RFR file (value after RingState): leave it blank, it is filled at the first RFR import. A project groups as many tunnels or sections as needed (e.g. 4 TBMs, 14 sections): “+ Tunnel” or “Duplicate”.',
+    'f.tbm': 'TBM / group', 'h.tbm': 'optional: groups the sections', 'tun.dup': 'Duplicate', 'copy': 'copy',
+    'b.openExisting': 'Open this project to add a tunnel', 'openedExisting': 'Project “{p}” opened: add the tunnel with “+ Tunnel” or “Duplicate”.',
     'tun.del': 'Delete tunnel', 'f.tunId': 'Id', 'h.tunId': 'short, no spaces', 'h.tunIdKept': 'kept: it links the data', 'f.tunName': 'Display name',
-    'f.total': 'Ring count', 'f.offset': 'Chainage offset (m)', 'h.offset': 'blank if unknown', 'tun.n': 'Tunnel {n}',
+    'f.total': 'Ring count', 'f.offset': 'Chainage offset (m)', 'h.offset': 'blank: read at 1st RFR import', 'tun.n': 'Tunnel {n}',
     'c.from': 'From ring', 'c.type': 'Type', 'c.to': 'To', 'c.nb': 'Count', 'b.planAdd': '+ Type change', 'b.planSort': 'Sort',
     'paste.sum': 'Paste the plan from Excel', 'paste.help': 'Two columns: first ring, type. One line per change. The current plan is replaced.', 'b.paste': 'Replace the plan', 'b.tunAdd': '+ Tunnel',
     'paste.none': 'No “ring, type” line recognized.', 'paste.ok': '{n} type changes imported.',
@@ -150,7 +154,7 @@ export function blankDraft() {
     id: null, name: '', unit: 'ft', circumference: '', keyPositions: '12',
     segments: ['K', 'S1', 'S2', 'S3', 'S4', 'S5'].map((name) => ({ name, deg: '60' })),
     types: [{ code: 'A', material: 'concrete', width: '', taper: '0' }],
-    tunnels: [{ id: 'T1', name: 'Tunnel 1', total: '', offsetM: '', axisStart: '', axisDir: 1, plan: [['1', 'A']] }],
+    tunnels: [{ id: 'T1', name: 'Tunnel 1', tbm: '', total: '', offsetM: '', axisStart: '', axisDir: 1, plan: [['1', 'A']] }],
     rfr: { ...DEFAULT_RFR }, rfrSample: null, axisSrc: null, previewKey: 12, step: 0, base: null,
   };
 }
@@ -166,7 +170,7 @@ export function draftOf(p, name = '') {
     segments: (p.segments ?? []).map((s) => ({ name: String(s.name), deg: String(s.deg) })),
     types: Object.entries(p.ringTypes ?? {}).map(([code, v]) => ({ code, material: MATS.includes(v.material) ? v.material : 'other', width: String(v.width), taper: small(v.keyTaper ?? p.keyTaper, p.unit) })),
     tunnels: (p.tunnels ?? []).map((t) => ({
-      id: String(t.id), name: String(t.name), total: String(t.total), offsetM: t.offsetM == null ? '' : String(t.offsetM),
+      id: String(t.id), name: String(t.name), tbm: t.tbm ?? '', total: String(t.total), offsetM: t.offsetM == null ? '' : String(t.offsetM),
       axisStart: t.axisStart == null ? '' : String(t.axisStart), axisDir: t.axisDir < 0 ? -1 : 1, plan: (t.plan ?? []).map(([a, b]) => [String(a), String(b)]), kept: !!p.id,
     })),
     rfr: { ...DEFAULT_RFR, ...p.rfr },
@@ -212,7 +216,7 @@ export function buildProject(D) {
     segments: D.segments.map((s) => ({ name: s.name.trim(), deg: num(s.deg) })),
     ringTypes,
     tunnels: D.tunnels.map((t) => ({
-      id: t.id.trim(), name: t.name.trim(), total: num(t.total), offsetM: num(t.offsetM),
+      id: t.id.trim(), name: t.name.trim(), ...(t.tbm?.trim() ? { tbm: t.tbm.trim() } : {}), total: num(t.total), offsetM: num(t.offsetM),
       plan: t.plan.map(([a, b]) => [num(a), b]).sort((x, y) => x[0] - y[0]),
       ...(withAxis && Number.isFinite(num(t.axisStart)) ? { axisStart: num(t.axisStart), axisDir: t.axisDir < 0 ? -1 : 1 } : {}),
     })),
@@ -508,8 +512,7 @@ export class Wizard {
   renderForm(res) {
     const D = this.D;
     const r = res[D.step];
-    const msgs = r.err.length || r.warn.length
-      ? `<ul class="wz-msgs">${r.err.map((m) => `<li class="err">${esc(m)}</li>`).join('')}${r.warn.map((m) => `<li class="warn">${esc(m)}</li>`).join('')}</ul>` : '';
+    const msgs = this.msgHTML(r);
     this.$('form').innerHTML = this.form(STEPS[D.step], res) + (D.step < LAST ? `<div id="wz-msgs">${msgs}</div>` : msgs)
       + `<div class="wz-nav"><button class="btn" type="button" data-go="${D.step - 1}"${D.step === 0 ? ' disabled' : ''}>${w('prev')}</button>
       ${D.step < LAST ? `<button class="btn primary" type="button" data-go="${D.step + 1}">${w('next')}</button>` : ''}</div>`;
@@ -523,8 +526,7 @@ export class Wizard {
     this.renderPreview();
     const r = res[D.step];
     const box = this.$('msgs');
-    if (box) box.innerHTML = r.err.length || r.warn.length
-      ? `<ul class="wz-msgs">${r.err.map((m) => `<li class="err">${esc(m)}</li>`).join('')}${r.warn.map((m) => `<li class="warn">${esc(m)}</li>`).join('')}</ul>` : '';
+    if (box) box.innerHTML = this.msgHTML(r);
     if (STEPS[D.step] === 'projet' && this.$('id')) this.$('id').textContent = projectId(D) || '–';
     if (STEPS[D.step] === 'anneau') {
       const circ = num(D.circumference) || 0;
@@ -535,6 +537,17 @@ export class Wizard {
       this.$('arcSum').textContent = circ ? fmt((sum / 360) * circ, 3) : '–';
       this.$('diam').value = circ ? fmt(circ / Math.PI, 3) + ' ' + D.unit : '–';
     }
+  }
+
+  // Messages de l'etape ; nom deja pris par un projet du PC : on propose de l'ouvrir pour lui ajouter un tunnel.
+  msgHTML(r) {
+    const D = this.D;
+    let h = r.err.length || r.warn.length
+      ? `<ul class="wz-msgs">${r.err.map((m) => `<li class="err">${esc(m)}</li>`).join('')}${r.warn.map((m) => `<li class="warn">${esc(m)}</li>`).join('')}</ul>` : '';
+    if (STEPS[D.step] === 'projet' && !D.id && this.others().includes(projectId(D)) && this.h.project?.(projectId(D))) {
+      h += `<div class="switch"><button class="btn mini primary" type="button" data-act="openExisting">${w('b.openExisting')}</button></div>`;
+    }
+    return h;
   }
 
   field(label, key, val, o = {}) {
@@ -600,10 +613,12 @@ export class Wizard {
         ${D.tunnels.map((t, ti) => `
         <section class="wz-card">
           <div class="wz-card-head"><h3>${esc(t.name || w('tun.n', { n: ti + 1 }))}</h3>
-            <button class="btn mini danger" type="button" data-act="tunDel" data-i="${ti}"${D.tunnels.length < 2 ? ' disabled' : ''}>${w('tun.del')}</button></div>
+            <span class="switch"><button class="btn mini" type="button" data-act="tunDup" data-i="${ti}">${w('tun.dup')}</button>
+            <button class="btn mini danger" type="button" data-act="tunDel" data-i="${ti}"${D.tunnels.length < 2 ? ' disabled' : ''}>${w('tun.del')}</button></span></div>
           <div class="wz-grid4">
             ${this.field(w('f.tunId'), `tunnels.${ti}.id`, t.id, { hint: w(t.kept ? 'h.tunIdKept' : 'h.tunId'), ro: t.kept })}
             ${this.field(w('f.tunName'), `tunnels.${ti}.name`, t.name)}
+            ${this.field(w('f.tbm'), `tunnels.${ti}.tbm`, t.tbm ?? '', { hint: w('h.tbm') })}
             ${this.field(w('f.total'), `tunnels.${ti}.total`, t.total, { num: 1 })}
             ${this.field(w('f.offset'), `tunnels.${ti}.offsetM`, t.offsetM, { num: 1, hint: w('h.offset') })}
           </div>
@@ -812,7 +827,22 @@ export class Wizard {
       }
       case 'typeAdd': D.types.push({ code: 'T' + (D.types.length + 1), material: 'concrete', width: '', taper: D.types[0]?.taper ?? '0' }); break;
       case 'typeDel': D.types.splice(i, 1); break;
-      case 'tunAdd': D.tunnels.push({ id: 'T' + (D.tunnels.length + 1), name: 'Tunnel ' + (D.tunnels.length + 1), total: '', offsetM: '', axisStart: '', axisDir: 1, plan: [['1', D.types[0]?.code || '']] }); break;
+      case 'tunAdd': D.tunnels.push({ id: 'T' + (D.tunnels.length + 1), name: 'Tunnel ' + (D.tunnels.length + 1), tbm: '', total: '', offsetM: '', axisStart: '', axisDir: 1, plan: [['1', D.types[0]?.code || '']] }); break;
+      case 'openExisting': {
+        const p = this.h.project?.(projectId(D));
+        if (!p) return false;
+        this.D = { ...draftOf(p), step: STEPS.indexOf('tunnels') };
+        say(w('openedExisting', { p: p.name }));
+        break;
+      }
+      case 'tunDup': {
+        const src = D.tunnels[i];
+        const ids = new Set(D.tunnels.map((x) => x.id));
+        let n = D.tunnels.length + 1;
+        while (ids.has('T' + n)) n++;
+        D.tunnels.splice(i + 1, 0, { ...structuredClone(src), id: 'T' + n, name: `${src.name} (${w('copy')})`, offsetM: '', axisStart: '', kept: false });
+        break;
+      }
       case 'tunDel':
         if (D.tunnels[i].kept && !confirm(w('confirm.tunDel'))) return false;
         D.tunnels.splice(i, 1);

@@ -36,6 +36,20 @@ test('biseau par type d anneau, saisi en pouces (projet en pieds) ou en mm (proj
   assert.equal(errors(m).length, 0, 'vide = 0');
 });
 
+test('TBM par tunnel : facultatif, garde a l aller-retour', () => {
+  const D = draftOf(fixture);
+  D.tunnels[0].tbm = ' TBM 1 ';
+  const p = normalizeProject(buildProject(D));
+  assert.equal(p.tunnels[0].tbm, 'TBM 1');
+  assert.equal('tbm' in p.tunnels[1], false);
+  assert.equal(draftOf(p).tunnels[0].tbm, 'TBM 1');
+});
+
+test('nom deja pris : erreur, la meme que pour un nouveau projet', () => {
+  const N = { ...blankDraft(), name: 'Projet exemple' };
+  assert.ok(errors(N, ['projet-exemple']).some((e) => /plusieurs tunnels/.test(e)));
+});
+
 test('geometrie : chaque type d anneau garde son biseau', () => {
   const g = makeGeometry({ ...fixture, ringTypes: { ...fixture.ringTypes, M: { ...fixture.ringTypes.M, keyTaper: 0.25 } } });
   assert.equal(g.taperOf('L'), g.taper);

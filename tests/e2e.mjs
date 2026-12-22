@@ -237,6 +237,25 @@ try {
   await p.screenshot({ path: join(out, '6-3d-tel.png') });
   await p.click('#v3dClose');
 
+  // Beaucoup de tunnels (ex. 4 TBM, 14 sections) : une liste groupee par TBM a la place des boutons.
+  const many = { ...second, id: 'gros-chantier', name: 'Gros chantier', tunnels: Array.from({ length: 6 }, (_, i) => ({ ...second.tunnels[0], id: 'S' + (i + 1), name: 'Section ' + (i + 1), tbm: i < 3 ? 'TBM A' : 'TBM B' })) };
+  await writeFile(join(out, 'projet-6-sections.ringproject.json'), JSON.stringify(many));
+  const c6 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const p6 = await c6.newPage();
+  p6.on('pageerror', (e) => errors.push(e.message));
+  await p6.goto(URL_APP);
+  await p6.waitForSelector('#projDlg[open]');
+  await p6.setInputFiles('#pImport', join(out, 'projet-6-sections.ringproject.json'));
+  await p6.waitForSelector('#tunSel');
+  assert.equal(await p6.locator('#tunSel optgroup').count(), 2);
+  assert.equal(await p6.inputValue('#tunSel'), 'S1');
+  await p6.selectOption('#tunSel', 'S5');
+  await p6.reload();
+  await p6.waitForSelector('#tunSel');
+  assert.equal(await p6.inputValue('#tunSel'), 'S5', 'section gardee');
+  assert.ok(await p6.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'liste sans debordement');
+  await c6.close();
+
   const tablet = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true });
   const pt = await tablet.newPage();
   await pt.goto(URL_APP);

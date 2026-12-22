@@ -53,7 +53,9 @@ export function normalizeProject(raw) {
     const total = num(t.total, 'err.tunnels');
     if (!(total >= 1) || !String(t.id ?? '').trim() || !String(t.name ?? '').trim()) throw new Error('err.tunnels');
     return {
-      id: String(t.id).trim(), name: String(t.name).trim(), total,
+      id: String(t.id).trim(), name: String(t.name).trim(),
+      ...(typeof t.tbm === 'string' && t.tbm.trim() ? { tbm: t.tbm.trim().slice(0, 40) } : {}), // TBM ou groupe, facultatif
+      total,
       offsetM: t.offsetM === null || t.offsetM === undefined || t.offsetM === '' ? null : num(t.offsetM, 'err.tunnels'), plan,
       ...(t.axisStart === undefined ? {} : { axisStart: num(t.axisStart, 'err.tunnels'), axisDir: t.axisDir < 0 ? -1 : 1 }),
     };

@@ -11,7 +11,7 @@ import { solvePose } from './pose.js';
 import { loadTunnelState } from './tunnel.js';
 import { offerFile, packetFile, readJSON, receiveData } from './exchange.js';
 
-const APP_VERSION = 'v20'; // garder en phase avec VERSION dans sw.js
+const APP_VERSION = 'v21'; // garder en phase avec VERSION dans sw.js
 const AXIS = 76;
 const TOP = 34;
 const MAP_H = 400;
@@ -32,7 +32,15 @@ async function loadProject(id) {
   await store.setMeta('project', P.id);
   $('title').textContent = P.name;
   $('project').innerHTML = PROJECTS.map((p) => `<option value="${esc(p.id)}"${p.id === P.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
-  $('tunnels').innerHTML = P.tunnels.map((t) => `<button class="btn" type="button" data-t="${esc(t.id)}">${esc(t.name)}</button>`).join('');
+  // Peu de tunnels : des boutons. Beaucoup (ex. 4 TBM, 14 sections) : une liste, groupee par TBM.
+  if (P.tunnels.length <= 4 && !P.tunnels.some((t) => t.tbm)) {
+    $('tunnels').innerHTML = P.tunnels.map((t) => `<button class="btn" type="button" data-t="${esc(t.id)}">${esc(t.name)}</button>`).join('');
+  } else {
+    const groups = new Map();
+    P.tunnels.forEach((t) => groups.set(t.tbm ?? '', [...(groups.get(t.tbm ?? '') ?? []), t]));
+    const opts = (list) => list.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+    $('tunnels').innerHTML = `<select id="tunSel" aria-label="${esc(tr('aria.tunnel'))}">${[...groups].map(([g, list]) => (g ? `<optgroup label="${esc(g)}">${opts(list)}</optgroup>` : opts(list))).join('')}</select>`;
+  }
   const saved = await store.getMeta('tunnel-' + P.id);
   await loadTunnel(P.tunnels.some((t) => t.id === saved) ? saved : P.tunnels[0].id);
 }
@@ -44,6 +52,7 @@ async function loadTunnel(id) {
   S.moving = null;
   await store.setMeta('tunnel-' + P.id, id);
   document.querySelectorAll('[data-t]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === id));
+  if ($('tunSel')) $('tunSel').value = id;
   resize();
   refresh();
   goToFront();
@@ -1204,6 +1213,7 @@ $('tunnels').addEventListener('click', (e) => {
   const b = e.target.closest('[data-t]');
   if (b) loadTunnel(b.dataset.t);
 });
+$('tunnels').addEventListener('change', (e) => e.target.id === 'tunSel' && loadTunnel(e.target.value));
 $('fType').onchange = table;
 $('fStat').onchange = table;
 $('lang').onchange = async (e) => {

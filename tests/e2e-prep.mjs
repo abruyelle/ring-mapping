@@ -83,6 +83,28 @@ try {
   await pc.waitForFunction(() => document.querySelector('#title').textContent === 'Chantier renommé');
   assert.equal(await pc.inputValue('#project'), 'chantier-test');
 
+  // Meme nom en "Nouveau projet" : l'assistant propose d'ouvrir le projet existant pour lui ajouter un tunnel.
+  await pc.click('#bNew');
+  await pc.waitForSelector('#wiz:not([hidden])');
+  await pc.fill('#wz-f-name', 'Chantier test');
+  await pc.waitForSelector('[data-act="openExisting"]');
+  assert.match(await pc.textContent('#wz-msgs'), /plusieurs tunnels/);
+  await pc.click('[data-act="openExisting"]');
+  await pc.waitForSelector('#wz-f-tunnels-0-tbm');
+  assert.match(await pc.textContent('#wz-form'), /chantier-test|Tunnel 1/);
+  await pc.fill('#wz-f-tunnels-0-tbm', 'TBM 1');
+  await pc.click('[data-act="tunDup"][data-i="0"]');
+  assert.equal(await pc.inputValue('#wz-f-tunnels-1-tbm'), 'TBM 1');
+  assert.match(await pc.inputValue('#wz-f-tunnels-1-name'), /copie/);
+  assert.equal(await pc.getAttribute('#wz-f-tunnels-1-id', 'readonly'), null, 'nouveau tunnel : identifiant modifiable');
+  await pc.screenshot({ path: join(out, 'p0-tunnels.png'), fullPage: true });
+  await pc.click('#wz-steps [data-go="6"]');
+  await pc.click('#wz-saveApp');
+  await pc.waitForSelector('#wiz', { state: 'hidden' });
+  await pc.waitForFunction(() => document.querySelectorAll('#tunRows tr').length === 2);
+  assert.match(await pc.textContent('#tunRows'), /TBM : TBM 1/);
+  assert.equal(await pc.locator('#project option').count(), 1, 'pas de second projet');
+
   // Projet reel par fichier, puis guidage RFR sur son premier tunnel.
   await pc.setInputFiles('#pImport', projectFile);
   await pc.waitForFunction(() => document.querySelectorAll('#project option').length === 2);

@@ -14,7 +14,7 @@ import { FR, EN } from './strings.js';
 useDatabase('ring-mapping-prep');
 addStrings(FR, EN);
 
-const APP_VERSION = 'p4'; // garder en phase avec VERSION dans prep/sw.js
+const APP_VERSION = 'p5'; // garder en phase avec VERSION dans prep/sw.js
 const HISTORY = 40;
 const RECENT = 25;
 const $ = (id) => document.getElementById(id);
@@ -91,7 +91,7 @@ function tunnelTable() {
     const last = T.rings.get(built);
     const pct = Math.round((100 * built) / T.total);
     return `<tr>
-      <td><strong>${esc(T.name)}</strong> <span class="empty small">${esc(T.id)}</span></td>
+      <td><strong>${esc(T.name)}</strong> <span class="empty small">${esc(T.id)}</span>${T.tbm ? `<br><span class="empty small">TBM : ${esc(T.tbm)}</span>` : ''}</td>
       <td class="r">${built} / ${T.total}<span class="pp-bar"><i style="width:${pct}%"></i></span></td>
       <td class="r">${built ? esc(T.station(built)) : '–'}</td>
       <td>${last ? esc([last.date, 'K' + last.key].filter(Boolean).join(' · ')) : '–'}</td>
@@ -123,6 +123,7 @@ async function history() {
 // --- Assistant de projet ----------------------------------------------------
 const wizard = new Wizard($('wiz'), {
   ids: () => PROJECTS.map((p) => p.id),
+  project: (id) => PROJECTS.find((p) => p.id === id),
   async save(raw) {
     const p = normalizeProject(raw);
     await addProject(p);
