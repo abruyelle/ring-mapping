@@ -1,6 +1,6 @@
 // App Preparation disponible hors ligne. Incrementer VERSION a chaque livraison.
 // Le nom ne commence pas par 'ring-mapping-' : l'app Terrain efface ces caches-la a chaque mise a jour.
-const VERSION = 'rm-prep-3'; // garder en phase avec APP_VERSION dans prep/prep.js
+const VERSION = 'rm-prep-4'; // garder en phase avec APP_VERSION dans prep/prep.js
 const FILES = [
   './', 'index.html', 'prep.css', 'wizard.css', 'prep.js', 'strings.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   '../styles.css', '../lib/xlsx.mini.min.js',
@@ -9,7 +9,9 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache 'reload' : GitHub Pages laisse le navigateur garder ses fichiers 10 min ; sans cela une nouvelle version
+  // pourrait s'installer avec d'anciens modules.
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -25,7 +27,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then((res) => {
+    fetch(e.request, { cache: 'no-cache' }).then((res) => {
       if (res.ok) {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copy));

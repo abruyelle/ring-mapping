@@ -14,7 +14,7 @@ import { FR, EN } from './strings.js';
 useDatabase('ring-mapping-prep');
 addStrings(FR, EN);
 
-const APP_VERSION = 'p3'; // garder en phase avec VERSION dans prep/sw.js
+const APP_VERSION = 'p4'; // garder en phase avec VERSION dans prep/sw.js
 const HISTORY = 40;
 const RECENT = 25;
 const $ = (id) => document.getElementById(id);

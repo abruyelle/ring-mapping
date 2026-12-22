@@ -1,5 +1,5 @@
 // Garde l'app disponible hors ligne en tunnel. Incrementer VERSION a chaque livraison.
-const VERSION = 'ring-mapping-19'; // garder en phase avec APP_VERSION dans js/app.js
+const VERSION = 'ring-mapping-20'; // garder en phase avec APP_VERSION dans js/app.js
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'lib/xlsx.mini.min.js', 'lib/three.module.min.js', 'js/app.js', 'js/config.js', 'js/draw.js', 'js/exchange.js', 'js/geometry.js',
@@ -7,7 +7,9 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache 'reload' : GitHub Pages laisse le navigateur garder ses fichiers 10 min ; sans cela une nouvelle version
+  // pourrait s'installer avec d'anciens modules.
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
