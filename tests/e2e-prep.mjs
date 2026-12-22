@@ -93,6 +93,8 @@ try {
   await pc.waitForSelector('#wz-f-tunnels-0-tbm');
   assert.match(await pc.textContent('#wz-form'), /chantier-test|Tunnel 1/);
   await pc.fill('#wz-f-tunnels-0-tbm', 'TBM 1');
+  await pc.fill('#wz-f-tunnels-0-clientStart', '10+00');
+  await pc.selectOption('#wz-f-tunnels-0-clientDir', '-1');
   await pc.click('[data-act="tunDup"][data-i="0"]');
   assert.equal(await pc.inputValue('#wz-f-tunnels-1-tbm'), 'TBM 1');
   assert.match(await pc.inputValue('#wz-f-tunnels-1-name'), /copie/);
@@ -103,6 +105,7 @@ try {
   await pc.waitForSelector('#wiz', { state: 'hidden' });
   await pc.waitForFunction(() => document.querySelectorAll('#tunRows tr').length === 2);
   assert.match(await pc.textContent('#tunRows'), /TBM : TBM 1/);
+  assert.match(await pc.textContent('#tunRows tr:first-child'), /anneau 1 : 10\+00\.00 \(décroissant\)/);
   assert.equal(await pc.locator('#project option').count(), 1, 'pas de second projet');
 
   // Projet reel par fichier, puis guidage RFR sur son premier tunnel.
@@ -115,7 +118,7 @@ try {
   await toast(pc, /anneaux lus/);
   const built = Number((await pc.locator('#tunRows tr:first-child td.r').first().textContent()).split('/')[0]);
   assert.ok(built > 100, 'anneaux poses apres RFR : ' + built);
-  assert.doesNotMatch(await pc.textContent('#tunRows tr:first-child'), /inconnu/, 'decalage de chainage lu');
+  assert.match(await pc.textContent('#tunRows tr:first-child td:nth-child(3)'), /^\d+\+\d\d\.\d\d/, 'Client Chainage du front (ancien projet : PM + valeur RingState)');
   await pc.screenshot({ path: join(out, 'p1-tableau.png') });
 
   // Envoi aux appareils : projet, anneaux, sans photos.

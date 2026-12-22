@@ -11,7 +11,7 @@ import { solvePose } from './pose.js';
 import { loadTunnelState } from './tunnel.js';
 import { offerFile, packetFile, readJSON, receiveData } from './exchange.js';
 
-const APP_VERSION = 'v22'; // garder en phase avec VERSION dans sw.js
+const APP_VERSION = 'v23'; // garder en phase avec VERSION dans sw.js
 const AXIS = 76;
 const TOP = 34;
 const MAP_H = 400;
@@ -461,7 +461,7 @@ function poseForm() {
   $('addN').value = next <= T.total ? next : tr('pose.done');
   $('addKey').innerHTML = keyOptions(P.keyPositions);
   $('addDate').value = today();
-  $('offset').textContent = T.offsetM == null ? tr('pose.noOffset') : tr('pose.offset', { v: T.offsetM });
+  $('offset').textContent = T.clientStart == null ? tr('pose.noOffset') : tr('pose.offset', { v: `${T.clientCh(1)} (${tr(T.clientDir < 0 ? 'ch.down' : 'ch.up')})` });
 }
 
 function refresh() {

@@ -57,6 +57,8 @@ export function normalizeProject(raw) {
       ...(typeof t.tbm === 'string' && t.tbm.trim() ? { tbm: t.tbm.trim().slice(0, 40) } : {}), // TBM ou groupe, facultatif
       total,
       offsetM: t.offsetM === null || t.offsetM === undefined || t.offsetM === '' ? null : num(t.offsetM, 'err.tunnels'), plan,
+      // Client Chainage de l'anneau 1 (unite du projet) et sens le long de l'axe (+1 croissant, -1 decroissant).
+      ...(t.clientStart === null || t.clientStart === undefined || t.clientStart === '' ? {} : { clientStart: num(t.clientStart, 'err.tunnels'), clientDir: t.clientDir < 0 ? -1 : 1 }),
       ...(t.axisStart === undefined ? {} : { axisStart: num(t.axisStart, 'err.tunnels'), axisDir: t.axisDir < 0 ? -1 : 1 }),
     };
   });

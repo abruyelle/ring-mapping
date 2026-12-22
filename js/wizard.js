@@ -28,7 +28,7 @@ const TXT = {
     'e.tunTotal': 'Tunnel {t} : nombre d’anneaux invalide.', 'e.planEmpty': 'Tunnel {t} : le plan des types est vide.',
     'e.planRange': 'Tunnel {t} : un numéro d’anneau du plan est hors limites.', 'e.planDup': 'Tunnel {t} : deux changements de type au même anneau.',
     'e.planType': 'Tunnel {t} : le plan utilise un type qui n’existe pas.', 'w.planStart': 'Tunnel {t} : le plan ne commence pas à l’anneau 1.',
-    'e.offset': 'Tunnel {t} : décalage Tunnel → Client Chainage invalide.', 'w.offset': 'Tunnel {t} : décalage Tunnel → Client Chainage vide. Rien à faire : il sera lu dans le premier fichier RFR importé (le Client Chainage s’affichera ensuite).',
+    'e.client': 'Tunnel {t} : Client Chainage de l’anneau 1 illisible (ex. 175+94.52 ou 17594.52).', 'w.client': 'Tunnel {t} : Client Chainage de l’anneau 1 vide : le Client Chainage ne s’affichera pas (seul le Tunnel Chainage du RFR).',
     'w.tunGone': 'Tunnel {t} retiré : ses anneaux et défauts déjà relevés ne seront plus affichés.',
     'e.rfrCols': 'Les quatre colonnes du RFR doivent être renseignées.', 'e.rfrMissing': 'Colonnes absentes du fichier lu : {c}.', 'w.rfrNone': 'Aucun RFR lu : les noms de colonnes n’ont pas pu être vérifiés.',
     'e.axisPts': 'Le tracé doit contenir au moins 2 points.', 'w.axisStart': 'Tunnel {t} : sans abscisse de départ, il n’apparaîtra pas en 3D.',
@@ -42,18 +42,18 @@ const TXT = {
     up: 'Monter', down: 'Descendre', del: 'Supprimer',
     'lead.types': 'Un code par type d’anneau, tel qu’il apparaît sur le plan de pose. La largeur sert à placer chaque anneau le long du tunnel ; les anneaux plus étroits sont dessinés plus fins sur la carte. Le biseau de clé peut changer d’un type à l’autre (ex. anneaux de 4 ft et de 5 ft) : 0 si clé droite.',
     'c.code': 'Code', 'c.mat': 'Matériau', 'c.width': 'Largeur ({u})', 'c.taper': 'Biseau de clé ({u})', 'c.rings': 'Anneaux', 'b.typeAdd': '+ Type', 'usedInPlan': 'Utilisé dans un plan',
-    'lead.tunnels': 'Pour chaque tunnel : le nombre d’anneaux prévus et le plan des types, c’est-à-dire l’anneau à partir duquel chaque type commence. Tunnel Chainage = PM du guidage. Client Chainage = (PM + décalage), converti en pieds (ex. 185+99.21). Le décalage se lit tout seul dans le fichier RFR (valeur après RingState) : laissez-le vide, il sera rempli au premier import RFR. Un projet regroupe autant de tunnels ou de sections que nécessaire (ex. 4 TBM, 14 sections) : « + Tunnel » ou « Dupliquer ».',
+    'lead.tunnels': 'Pour chaque tunnel : le nombre d’anneaux prévus et le plan des types, c’est-à-dire l’anneau à partir duquel chaque type commence. Tunnel Chainage = PM du guidage (RFR), distance depuis le démarrage du tunnelier. Client Chainage = chaînage écrit sur l’axe (son origine, ex. 10+00) : indiquez celui de l’anneau 1 et le sens, croissant ou décroissant le long de l’axe. Un projet regroupe autant de tunnels ou de sections que nécessaire (ex. 4 TBM, 14 sections) : « + Tunnel » ou « Dupliquer ».',
     'f.tbm': 'TBM / groupe', 'h.tbm': 'facultatif : regroupe les sections', 'tun.dup': 'Dupliquer', 'copy': 'copie',
     'b.openExisting': 'Ouvrir ce projet pour lui ajouter un tunnel', 'openedExisting': 'Projet « {p} » ouvert : ajoutez le tunnel avec « + Tunnel » ou « Dupliquer ».',
     'tun.del': 'Supprimer le tunnel', 'f.tunId': 'Identifiant', 'h.tunId': 'court, sans espace', 'h.tunIdKept': 'conservé : il relie les données', 'f.tunName': 'Nom affiché',
-    'f.total': 'Nombre d’anneaux', 'f.offset': 'Décalage Tunnel → Client Chainage (m)', 'h.offset': 'vide : lu au 1er import RFR', 'tun.n': 'Tunnel {n}',
+    'f.total': 'Nombre d’anneaux', 'f.client1': 'Client Chainage de l’anneau 1 ({u})', 'h.client1': 'ex. 175+94.52 ou 17594.52', 'f.clientDir': 'Sens du Client Chainage', 'dir.up': 'croissant', 'dir.down': 'décroissant', 'h.clientDir': 'le long de l’axe quand le tunnel avance', 'h.oldOffset': 'ancien décalage : {v} m', 'tun.n': 'Tunnel {n}',
     'c.from': 'À partir de l’anneau', 'c.type': 'Type', 'c.to': 'Jusqu’à', 'c.nb': 'Nb', 'b.planAdd': '+ Changement de type', 'b.planSort': 'Trier',
     'paste.sum': 'Coller le plan depuis Excel', 'paste.help': 'Deux colonnes : premier anneau, type. Une ligne par changement. Le plan actuel est remplacé.', 'b.paste': 'Remplacer le plan', 'b.tunAdd': '+ Tunnel',
     'paste.none': 'Aucune ligne « anneau, type » reconnue.', 'paste.ok': '{n} changements de type importés.',
     'lead.rfr': 'Lisez un fichier RFR du guidage pour choisir les colonnes dans la liste plutôt que de les taper. Les valeurs par défaut correspondent au format Pyxis.',
     'r.ring': 'Numéro d’anneau', 'r.pm': 'PM (chaînage, m)', 'r.keyProposed': 'Clé proposée', 'r.key': 'Clé posée (fait foi)', 'b.rfr': 'Lire un fichier RFR (.csv)',
-    'rfr.info': '{f} · {c} colonnes · {n} lignes', 'rfr.empty': '(vide)', 'rfr.offset': 'Décalage Tunnel → Client Chainage trouvé après RingState : {v} m', 'b.useOffset': 'Appliquer à {t}',
-    'rfr.applied': 'Décalage appliqué à {t}.', 'rfr.void': 'Fichier vide.', 'rfr.pick': 'Certaines colonnes ne sont pas dans ce fichier : choisissez-les dans les listes.',
+    'rfr.info': '{f} · {c} colonnes · {n} lignes', 'rfr.empty': '(vide)', 'rfr.offset': 'Client Chainage de l’anneau {n} lu dans ce RFR (PM + valeur après RingState) : {v}', 'b.useOffset': 'Appliquer à {t}',
+    'rfr.applied': 'Client Chainage de l’anneau 1 appliqué à {t} : vérifiez le sens.', 'rfr.void': 'Fichier vide.', 'rfr.pick': 'Certaines colonnes ne sont pas dans ce fichier : choisissez-les dans les listes.',
     'lead.trace': 'L’axe du tunnel sert uniquement à la vue 3D du tunnel entier. Fichier texte ou CSV, un point par ligne ; choisissez les colonnes E, N et Z. Sans tracé, la carte développée, les relevés et les exports fonctionnent normalement.',
     'b.axis': 'Lire un fichier d’axe', 'axis.info': '{f} · {n} points', 'b.axisDel': 'Retirer le tracé', col: 'Colonne {n}', 'f.e': 'Est (E)', 'f.n': 'Nord (N)', 'f.z': 'Altitude (Z)',
     'f.height': 'Hauteur de l’axe (unité de l’axe)', 'h.height': '0 si l’axe passe au centre', 'f.axisUnit': 'Unité des coordonnées de l’axe', 'f.rfrUnit': 'Unité des coordonnées du guidage (CeX, CeY, CeZ)',
@@ -66,7 +66,7 @@ const TXT = {
     'pv.taper': 'Biseau de clé', 'pv.taperV': '± {v} (clé plus large côté anneau suivant)', 'pv.none': 'aucun', 'pv.dev': 'Développé', 'pv.keyAt': 'clé à {h}',
     'pv.plan': 'Plan des types', 'pv.rings': '{n} anneaux', 'pv.noTotal': 'Indiquez le nombre d’anneaux.',
     'pv.rfr': 'Contrôle du fichier lu', 'pv.rfrNone': 'Lisez un fichier RFR pour vérifier les colonnes et le pas des anneaux.', 'pv.read': 'Anneaux lus', 'pv.pitch': 'Pas médian du PM',
-    'pv.match': 'Type correspondant', 'pv.gap': ' : écart, vérifiez l’unité', 'pv.offset': 'Décalage', 'pv.notFound': 'non trouvé',
+    'pv.match': 'Type correspondant', 'pv.gap': ' : écart, vérifiez l’unité', 'pv.offset': 'Valeur après RingState', 'pv.notFound': 'non trouvé',
     'pv.pitchNote': 'Le pas du PM (en mètres) doit correspondre à la largeur d’un type d’anneau : sinon l’unité du projet est fausse.',
     'pv.axis': 'Tracé en plan', 'pv.noAxis': 'Aucun tracé : la vue 3D du tunnel entier sera indisponible, le reste de l’app fonctionne.', 'pv.pts': 'Points', 'pv.axisLen': 'Longueur de l’axe',
     'pv.longer': ' · plus long que l’axe', 'pv.file': 'Aperçu du fichier', 'pv.start': 'début', 'pv.end': 'fin',
@@ -89,7 +89,7 @@ const TXT = {
     'e.tunTotal': 'Tunnel {t}: invalid ring count.', 'e.planEmpty': 'Tunnel {t}: the type plan is empty.',
     'e.planRange': 'Tunnel {t}: a ring number in the plan is out of range.', 'e.planDup': 'Tunnel {t}: two type changes at the same ring.',
     'e.planType': 'Tunnel {t}: the plan uses a type that does not exist.', 'w.planStart': 'Tunnel {t}: the plan does not start at ring 1.',
-    'e.offset': 'Tunnel {t}: invalid Tunnel → Client Chainage offset.', 'w.offset': 'Tunnel {t}: Tunnel → Client Chainage offset blank. Nothing to do: it is read from the first RFR file imported (Client Chainage shows after that).',
+    'e.client': 'Tunnel {t}: ring 1 Client Chainage unreadable (e.g. 175+94.52 or 17594.52).', 'w.client': 'Tunnel {t}: ring 1 Client Chainage blank: Client Chainage will not show (only the RFR Tunnel Chainage).',
     'w.tunGone': 'Tunnel {t} removed: its rings and defects already recorded will no longer be shown.',
     'e.rfrCols': 'All four RFR columns must be filled in.', 'e.rfrMissing': 'Columns missing from the file read: {c}.', 'w.rfrNone': 'No RFR read: column names could not be checked.',
     'e.axisPts': 'The alignment needs at least 2 points.', 'w.axisStart': 'Tunnel {t}: without a start position it will not appear in 3D.',
@@ -103,18 +103,18 @@ const TXT = {
     up: 'Move up', down: 'Move down', del: 'Delete',
     'lead.types': 'One code per ring type, as shown on the ring build plan. The width places each ring along the tunnel; narrower rings are drawn thinner on the map. The key taper can differ between types (e.g. 4 ft and 5 ft rings): 0 for a straight key.',
     'c.code': 'Code', 'c.mat': 'Material', 'c.width': 'Width ({u})', 'c.taper': 'Key taper ({u})', 'c.rings': 'Rings', 'b.typeAdd': '+ Type', 'usedInPlan': 'Used in a plan',
-    'lead.tunnels': 'For each tunnel: the planned ring count and the type plan, i.e. the ring where each type starts. Tunnel Chainage = guidance PM. Client Chainage = (PM + offset), converted to feet (e.g. 185+99.21). The offset is read from the RFR file (value after RingState): leave it blank, it is filled at the first RFR import. A project groups as many tunnels or sections as needed (e.g. 4 TBMs, 14 sections): “+ Tunnel” or “Duplicate”.',
+    'lead.tunnels': 'For each tunnel: the planned ring count and the type plan, i.e. the ring where each type starts. Tunnel Chainage = guidance PM (RFR), distance from the TBM launch. Client Chainage = chainage written on the alignment (from its origin, e.g. 10+00): enter the one of ring 1 and the direction, increasing or decreasing along the alignment. A project groups as many tunnels or sections as needed (e.g. 4 TBMs, 14 sections): “+ Tunnel” or “Duplicate”.',
     'f.tbm': 'TBM / group', 'h.tbm': 'optional: groups the sections', 'tun.dup': 'Duplicate', 'copy': 'copy',
     'b.openExisting': 'Open this project to add a tunnel', 'openedExisting': 'Project “{p}” opened: add the tunnel with “+ Tunnel” or “Duplicate”.',
     'tun.del': 'Delete tunnel', 'f.tunId': 'Id', 'h.tunId': 'short, no spaces', 'h.tunIdKept': 'kept: it links the data', 'f.tunName': 'Display name',
-    'f.total': 'Ring count', 'f.offset': 'Tunnel → Client Chainage offset (m)', 'h.offset': 'blank: read at 1st RFR import', 'tun.n': 'Tunnel {n}',
+    'f.total': 'Ring count', 'f.client1': 'Ring 1 Client Chainage ({u})', 'h.client1': 'e.g. 175+94.52 or 17594.52', 'f.clientDir': 'Client Chainage direction', 'dir.up': 'increasing', 'dir.down': 'decreasing', 'h.clientDir': 'along the alignment as the tunnel advances', 'h.oldOffset': 'old offset: {v} m', 'tun.n': 'Tunnel {n}',
     'c.from': 'From ring', 'c.type': 'Type', 'c.to': 'To', 'c.nb': 'Count', 'b.planAdd': '+ Type change', 'b.planSort': 'Sort',
     'paste.sum': 'Paste the plan from Excel', 'paste.help': 'Two columns: first ring, type. One line per change. The current plan is replaced.', 'b.paste': 'Replace the plan', 'b.tunAdd': '+ Tunnel',
     'paste.none': 'No “ring, type” line recognized.', 'paste.ok': '{n} type changes imported.',
     'lead.rfr': 'Read a guidance RFR file to pick the columns from a list instead of typing them. Defaults match the Pyxis format.',
     'r.ring': 'Ring number', 'r.pm': 'PM (chainage, m)', 'r.keyProposed': 'Proposed key', 'r.key': 'Built key (authoritative)', 'b.rfr': 'Read an RFR file (.csv)',
-    'rfr.info': '{f} · {c} columns · {n} lines', 'rfr.empty': '(empty)', 'rfr.offset': 'Tunnel → Client Chainage offset found after RingState: {v} m', 'b.useOffset': 'Apply to {t}',
-    'rfr.applied': 'Offset applied to {t}.', 'rfr.void': 'Empty file.', 'rfr.pick': 'Some columns are not in this file: pick them from the lists.',
+    'rfr.info': '{f} · {c} columns · {n} lines', 'rfr.empty': '(empty)', 'rfr.offset': 'Ring {n} Client Chainage read in this RFR (PM + value after RingState): {v}', 'b.useOffset': 'Apply to {t}',
+    'rfr.applied': 'Ring 1 Client Chainage applied to {t}: check the direction.', 'rfr.void': 'Empty file.', 'rfr.pick': 'Some columns are not in this file: pick them from the lists.',
     'lead.trace': 'The tunnel axis is only used by the 3D view of the whole tunnel. Text or CSV file, one point per line; pick the E, N and Z columns. Without it, the map, records and exports work normally.',
     'b.axis': 'Read an axis file', 'axis.info': '{f} · {n} points', 'b.axisDel': 'Remove the alignment', col: 'Column {n}', 'f.e': 'East (E)', 'f.n': 'North (N)', 'f.z': 'Elevation (Z)',
     'f.height': 'Axis height (axis unit)', 'h.height': '0 if the axis runs through the center', 'f.axisUnit': 'Axis coordinate unit', 'f.rfrUnit': 'Guidance coordinate unit (CeX, CeY, CeZ)',
@@ -127,7 +127,7 @@ const TXT = {
     'pv.taper': 'Key taper', 'pv.taperV': '± {v} (key wider toward the next ring)', 'pv.none': 'none', 'pv.dev': 'Development', 'pv.keyAt': 'key at {h}',
     'pv.plan': 'Type plan', 'pv.rings': '{n} rings', 'pv.noTotal': 'Enter the ring count.',
     'pv.rfr': 'Check of the file read', 'pv.rfrNone': 'Read an RFR file to check the columns and the ring pitch.', 'pv.read': 'Rings read', 'pv.pitch': 'Median PM step',
-    'pv.match': 'Matching type', 'pv.gap': ': mismatch, check the unit', 'pv.offset': 'Offset', 'pv.notFound': 'not found',
+    'pv.match': 'Matching type', 'pv.gap': ': mismatch, check the unit', 'pv.offset': 'Value after RingState', 'pv.notFound': 'not found',
     'pv.pitchNote': 'The PM step (in meters) must match the width of a ring type: otherwise the project unit is wrong.',
     'pv.axis': 'Plan view', 'pv.noAxis': 'No alignment: the 3D view of the whole tunnel will be unavailable, the rest of the app works.', 'pv.pts': 'Points', 'pv.axisLen': 'Axis length',
     'pv.longer': ' · longer than the axis', 'pv.file': 'File preview', 'pv.start': 'start', 'pv.end': 'end',
@@ -154,7 +154,7 @@ export function blankDraft() {
     id: null, name: '', unit: 'ft', circumference: '', keyPositions: '12',
     segments: ['K', 'S1', 'S2', 'S3', 'S4', 'S5'].map((name) => ({ name, deg: '60' })),
     types: [{ code: 'A', material: 'concrete', width: '', taper: '0' }],
-    tunnels: [{ id: 'T1', name: 'Tunnel 1', tbm: '', total: '', offsetM: '', axisStart: '', axisDir: 1, plan: [['1', 'A']] }],
+    tunnels: [{ id: 'T1', name: 'Tunnel 1', tbm: '', total: '', offsetM: '', clientStart: '', clientDir: 1, axisStart: '', axisDir: 1, plan: [['1', 'A']] }],
     rfr: { ...DEFAULT_RFR }, rfrSample: null, axisSrc: null, previewKey: 12, step: 0, base: null,
   };
 }
@@ -171,6 +171,7 @@ export function draftOf(p, name = '') {
     types: Object.entries(p.ringTypes ?? {}).map(([code, v]) => ({ code, material: MATS.includes(v.material) ? v.material : 'other', width: String(v.width), taper: small(v.keyTaper ?? p.keyTaper, p.unit) })),
     tunnels: (p.tunnels ?? []).map((t) => ({
       id: String(t.id), name: String(t.name), tbm: t.tbm ?? '', total: String(t.total), offsetM: t.offsetM == null ? '' : String(t.offsetM),
+      clientStart: t.clientStart == null ? '' : String(t.clientStart), clientDir: t.clientDir < 0 ? -1 : t.clientStart == null && t.axisDir < 0 ? -1 : 1,
       axisStart: t.axisStart == null ? '' : String(t.axisStart), axisDir: t.axisDir < 0 ? -1 : 1, plan: (t.plan ?? []).map(([a, b]) => [String(a), String(b)]), kept: !!p.id,
     })),
     rfr: { ...DEFAULT_RFR, ...p.rfr },
@@ -217,6 +218,7 @@ export function buildProject(D) {
     ringTypes,
     tunnels: D.tunnels.map((t) => ({
       id: t.id.trim(), name: t.name.trim(), ...(t.tbm?.trim() ? { tbm: t.tbm.trim() } : {}), total: num(t.total), offsetM: num(t.offsetM),
+      ...(String(t.clientStart ?? '').trim() ? { clientStart: chainage(t.clientStart, D.unit), clientDir: t.clientDir < 0 ? -1 : 1 } : {}),
       plan: t.plan.map(([a, b]) => [num(a), b]).sort((x, y) => x[0] - y[0]),
       ...(withAxis && Number.isFinite(num(t.axisStart)) ? { axisStart: num(t.axisStart), axisDir: t.axisDir < 0 ? -1 : 1 } : {}),
     })),
@@ -273,8 +275,8 @@ export function check(D, otherIds = []) {
     if (new Set(froms).size !== froms.length) E(3, 'e.planDup', v);
     if (t.plan.some(([, l]) => !codes.includes(l))) E(3, 'e.planType', v);
     if (froms.length && Math.min(...froms) !== 1) W(3, 'w.planStart', v);
-    if (String(t.offsetM ?? '').trim() === '') W(3, 'w.offset', v);
-    else if (!Number.isFinite(num(t.offsetM))) E(3, 'e.offset', v);
+    if (String(t.clientStart ?? '').trim() === '') W(3, 'w.client', v);
+    else if (!Number.isFinite(chainage(t.clientStart, D.unit))) E(3, 'e.client', v);
   }
   for (const id of b?.tunnels ?? []) if (!ids.includes(id)) W(3, 'w.tunGone', { t: id });
 
@@ -408,6 +410,18 @@ function axisLength(D) {
   return s;
 }
 
+// Chainage saisi : 175+94.52 (pieds, centaines) ou 5+362.82 (metres, kilometres), ou nombre simple.
+function chainage(v, unit) {
+  const s = String(v ?? '').trim().replace(/\s/g, '');
+  const m = /^(-?\d+)\+(\d+(?:[.,]\d*)?)$/.exec(s);
+  if (!m) return num(s);
+  const sign = m[1].startsWith('-') ? -1 : 1;
+  return sign * (Math.abs(Number(m[1])) * (unit === 'm' ? 1000 : 100) + Number(m[2].replace(',', '.')));
+}
+
+// Client Chainage du premier anneau du RFR (PM + valeur apres RingState, en m), dans l'unite du projet.
+const rfrClient = (D, info) => (info.firstPm + info.offset) * (D.unit === 'm' ? 1 : FT_PER_M);
+
 function rfrInfo(D) {
   if (!D.rfrSample) return null;
   const lines = rfrLines(D.rfrSample.text);
@@ -419,7 +433,9 @@ function rfrInfo(D) {
   const pmI = head.indexOf(D.rfr.pm);
   const pms = pmI < 0 ? [] : rows.slice(0, 300).map((r) => num(r[pmI])).filter(Number.isFinite);
   const steps = pms.slice(1).map((v, i) => v - pms[i]).filter((v) => v > 0).sort((a, b) => a - b);
-  return { head, rows, offset: Number.isFinite(offset) ? offset : null, pitch: steps.length ? steps[Math.floor(steps.length / 2)] : null, count: rows.length };
+  const first = pmI >= 0 ? rows.find((r) => Number.isFinite(num(r[pmI]))) : null;
+  const ringI = head.indexOf(D.rfr.ring);
+  return { head, rows, offset: Number.isFinite(offset) ? offset : null, firstRing: first && ringI >= 0 ? num(first[ringI]) : null, firstPm: first ? num(first[pmI]) : null, pitch: steps.length ? steps[Math.floor(steps.length / 2)] : null, count: rows.length };
 }
 
 // --- ecran ----------------------------------------------------------------------
@@ -620,7 +636,8 @@ export class Wizard {
             ${this.field(w('f.tunName'), `tunnels.${ti}.name`, t.name)}
             ${this.field(w('f.tbm'), `tunnels.${ti}.tbm`, t.tbm ?? '', { hint: w('h.tbm') })}
             ${this.field(w('f.total'), `tunnels.${ti}.total`, t.total, { num: 1 })}
-            ${this.field(w('f.offset'), `tunnels.${ti}.offsetM`, t.offsetM, { num: 1, hint: w('h.offset') })}
+            ${this.field(w('f.client1', { u: D.unit }), `tunnels.${ti}.clientStart`, t.clientStart ?? '', { hint: t.offsetM && !t.clientStart ? esc(w('h.oldOffset', { v: t.offsetM })) : w('h.client1') })}
+            <label class="f">${w('f.clientDir')}<select id="wz-f-tunnels-${ti}-clientDir" data-k="tunnels.${ti}.clientDir" data-int="1"><option value="1"${t.clientDir < 0 ? '' : ' selected'}>${w('dir.up')}</option><option value="-1"${t.clientDir < 0 ? ' selected' : ''}>${w('dir.down')}</option></select><span class="hint">${w('h.clientDir')}</span></label>
           </div>
           <div class="wz-tw"><table>
             <thead><tr><th class="r">${w('c.from')}</th><th>${w('c.type')}</th><th class="r">${w('c.to')}</th><th class="r">${w('c.nb')}</th><th></th></tr></thead>
@@ -656,8 +673,8 @@ export class Wizard {
           <thead><tr>${info.head.map((h) => `<th class="${cols.includes(h) ? 'hl' : ''}">${esc(h) || `<span class="empty">${w('rfr.empty')}</span>`}</th>`).join('')}</tr></thead>
           <tbody>${info.rows.slice(0, 6).map((r) => `<tr>${info.head.map((h, i) => `<td class="mono small ${cols.includes(h) ? 'hl' : ''}">${esc(r[i] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
         </table></div>
-        ${info.offset != null ? `<div class="wz-card"><p>${esc(w('rfr.offset', { v: fmt(info.offset, 3) }))}</p>
-          <div class="switch">${D.tunnels.map((t, ti) => `<button class="btn mini" type="button" data-act="useOffset" data-t="${ti}">${esc(w('b.useOffset', { t: t.name || t.id }))}</button>`).join('')}</div></div>` : ''}` : ''}`;
+        ${info.offset != null && info.firstPm != null ? `<div class="wz-card"><p>${esc(w('rfr.offset', { n: info.firstRing ?? 1, v: `${fmt(rfrClient(D, info), 2)} ${D.unit}` }))}</p>
+          <div class="switch">${(info.firstRing === 1 ? D.tunnels : []).map((t, ti) => `<button class="btn mini" type="button" data-act="useOffset" data-t="${ti}">${esc(w('b.useOffset', { t: t.name || t.id }))}</button>`).join('')}</div></div>` : ''}` : ''}`;
     }
     if (id === 'trace') {
       const s = D.axisSrc;
@@ -827,7 +844,7 @@ export class Wizard {
       }
       case 'typeAdd': D.types.push({ code: 'T' + (D.types.length + 1), material: 'concrete', width: '', taper: D.types[0]?.taper ?? '0' }); break;
       case 'typeDel': D.types.splice(i, 1); break;
-      case 'tunAdd': D.tunnels.push({ id: 'T' + (D.tunnels.length + 1), name: 'Tunnel ' + (D.tunnels.length + 1), tbm: '', total: '', offsetM: '', axisStart: '', axisDir: 1, plan: [['1', D.types[0]?.code || '']] }); break;
+      case 'tunAdd': D.tunnels.push({ id: 'T' + (D.tunnels.length + 1), name: 'Tunnel ' + (D.tunnels.length + 1), tbm: '', total: '', offsetM: '', clientStart: '', clientDir: 1, axisStart: '', axisDir: 1, plan: [['1', D.types[0]?.code || '']] }); break;
       case 'openExisting': {
         const p = this.h.project?.(projectId(D));
         if (!p) return false;
@@ -840,7 +857,7 @@ export class Wizard {
         const ids = new Set(D.tunnels.map((x) => x.id));
         let n = D.tunnels.length + 1;
         while (ids.has('T' + n)) n++;
-        D.tunnels.splice(i + 1, 0, { ...structuredClone(src), id: 'T' + n, name: `${src.name} (${w('copy')})`, offsetM: '', axisStart: '', kept: false });
+        D.tunnels.splice(i + 1, 0, { ...structuredClone(src), id: 'T' + n, name: `${src.name} (${w('copy')})`, offsetM: '', clientStart: '', axisStart: '', kept: false });
         break;
       }
       case 'tunDel':
@@ -866,7 +883,7 @@ export class Wizard {
         break;
       }
       case 'useOffset':
-        D.tunnels[t].offsetM = String(rfrInfo(D).offset);
+        D.tunnels[t].clientStart = String(+rfrClient(D, rfrInfo(D)).toFixed(3));
         say(w('rfr.applied', { t: D.tunnels[t].name }));
         break;
       case 'axisDel': D.axisSrc = null; break;

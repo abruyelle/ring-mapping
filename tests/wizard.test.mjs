@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { normalizeProject } from '../js/project.js';
 import { makeGeometry } from '../js/geometry.js';
+import { tunnelState } from '../js/tunnel.js';
 import { blankDraft, buildProject, check, draftOf } from '../js/wizard.js';
 
 const fixture = normalizeProject(JSON.parse(readFileSync(new URL('./fixture.project.json', import.meta.url), 'utf8')));
@@ -48,6 +49,35 @@ test('TBM par tunnel : facultatif, garde a l aller-retour', () => {
 test('nom deja pris : erreur, la meme que pour un nouveau projet', () => {
   const N = { ...blankDraft(), name: 'Projet exemple' };
   assert.ok(errors(N, ['projet-exemple']).some((e) => /plusieurs tunnels/.test(e)));
+});
+
+test('Client Chainage de l anneau 1 : saisi en 175+94.52 ou en nombre, garde avec son sens', () => {
+  const D = draftOf(fixture);
+  D.tunnels[0].clientStart = '175+94.52';
+  D.tunnels[1].clientStart = '16460';
+  D.tunnels[1].clientDir = -1;
+  const p = normalizeProject(buildProject(D));
+  assert.equal(p.tunnels[0].clientStart, 17594.52);
+  assert.equal(p.tunnels[0].clientDir, 1);
+  assert.equal(p.tunnels[1].clientDir, -1);
+  assert.equal(draftOf(p).tunnels[1].clientDir, -1);
+  const M = draftOf({ ...fixture, unit: 'm' });
+  M.tunnels[0].clientStart = '5+362.82';
+  assert.equal(buildProject(M).tunnels[0].clientStart, 5362.82);
+  M.tunnels[0].clientStart = 'abc';
+  assert.ok(errors(M).some((e) => /illisible/.test(e)));
+});
+
+test('Client Chainage : celui de l axe, croissant ou decroissant ; Tunnel Chainage = PM', () => {
+  const rings = [{ n: 1, pm: -12.137, key: 1 }, { n: 3, pm: -9.0918, key: 1 }];
+  const up = tunnelState(fixture, { ...fixture.tunnels[0], clientStart: 17594.52, clientDir: 1 }, rings, [], 5374.957573);
+  assert.equal(up.clientCh(1), '175+94.52');
+  assert.equal(up.clientCh(3), '176+04.51');
+  assert.equal(up.tunnelCh(1), '-39.82 ft');
+  const down = tunnelState(fixture, { ...fixture.tunnels[0], clientStart: 17594.52, clientDir: -1 }, rings, [], null);
+  assert.equal(down.clientCh(3), '175+84.53');
+  const old = tunnelState(fixture, fixture.tunnels[0], rings, [], 5374.957573); // ancien projet : PM + decalage
+  assert.equal(old.clientCh(1), '175+94.52');
 });
 
 test('geometrie : chaque type d anneau garde son biseau', () => {

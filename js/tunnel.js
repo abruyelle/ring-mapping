@@ -1,5 +1,6 @@
 // Etat d'un tunnel pour l'affichage, les rapports et l'Excel : partage par l'app Terrain et l'app Preparation.
 import { AxisPath, Layout, makeGeometry, toFt } from './geometry.js';
+const FT_PER_M = 3937 / 1200;
 import { stationFt } from './rfr.js';
 import { stationText } from './i18n.js';
 import { LEGACY_STATUS } from './config.js';
@@ -38,10 +39,22 @@ export function tunnelState(project, cfg, rings, defects, offsetM) {
       if (ft == null) return '–';
       return project.unit === 'm' ? `${(ft * 1200 / 3937).toFixed(3)} m` : `${ft.toFixed(2)} ft`;
     },
-    // Client Chainage : (PM + decalage du tunnel), au format 185+99.21.
-    clientCh(n) {
+    // Client Chainage : celui de l'axe, en pieds. Anneau 1 donne par le projet, puis le sens du tunnel :
+    // distance tunnelier (PM) quand le guidage la donne, sinon largeurs des anneaux.
+    clientFt(n) {
+      if (cfg.clientStart != null) {
+        const p1 = this.pmFt(1);
+        const pn = this.pmFt(n);
+        const d = p1 != null && pn != null ? pn - p1 : this.layout.start[n] - this.layout.start[1];
+        return toFt(cfg.clientStart, project.unit) + (cfg.clientDir < 0 ? -1 : 1) * d;
+      }
+      // Ancien projet sans Client Chainage de l'anneau 1 : PM + decalage du RFR.
       const ft = this.pmFt(n);
-      return ft != null && this.offsetM != null ? stationText(ft + stationFt(this.offsetM, 0)) : '–';
+      return ft != null && this.offsetM != null ? ft + this.offsetM * FT_PER_M : null;
+    },
+    clientCh(n) {
+      const ft = this.clientFt(n);
+      return ft == null ? '–' : stationText(ft);
     },
     station(n) {
       return this.clientCh(n);

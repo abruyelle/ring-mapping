@@ -14,7 +14,7 @@ import { FR, EN } from './strings.js';
 useDatabase('ring-mapping-prep');
 addStrings(FR, EN);
 
-const APP_VERSION = 'p6'; // garder en phase avec VERSION dans prep/sw.js
+const APP_VERSION = 'p7'; // garder en phase avec VERSION dans prep/sw.js
 const HISTORY = 40;
 const RECENT = 25;
 const $ = (id) => document.getElementById(id);
@@ -97,7 +97,7 @@ function tunnelTable() {
       <td>${last ? esc([last.date, 'K' + last.key].filter(Boolean).join(' · ')) : '–'}</td>
       <td class="r">${open} / ${T.defects.length}</td>
       <td><label class="btn"><span>${tr('prep.rfrImport')}</span><input type="file" accept=".csv,text/csv" class="vh" data-rfr="${esc(T.id)}"></label>
-        <span class="empty small">${T.offsetM == null ? tr('prep.noOffset') : tr('pose.offset', { v: T.offsetM })}</span></td>
+        <span class="empty small">${T.clientStart == null ? tr('prep.noOffset') : tr('pose.offset', { v: `${T.clientCh(1)} (${tr(T.clientDir < 0 ? 'ch.down' : 'ch.up')})` })}</span></td>
       <td><div class="switch"><button class="btn" type="button" data-pdf="${esc(T.id)}">${tr('exp.pdf')}</button><button class="btn" type="button" data-xls="${esc(T.id)}">${tr('exp.excel')}</button></div></td>
     </tr>`;
   }).join('');
