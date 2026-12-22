@@ -1,1 +1,1 @@
-{ "name": "ring-mapping", "private": true, "type": "module", "scripts": { "test": "node --test tests/core.test.mjs tests/pose.test.mjs tests/wizard.test.mjs", "start": "node serve.mjs" } }
+{ "name": "ring-mapping", "private": true, "type": "module", "scripts": { "test": "node --test tests/core.test.mjs tests/pose.test.mjs tests/wizard.test.mjs tests/data.test.mjs", "start": "node serve.mjs" } }

@@ -10,11 +10,15 @@ import { loadTunnelState } from '../js/tunnel.js';
 import { offerFile, packetFile, readJSON, receiveData, safeName } from '../js/exchange.js';
 import { Wizard } from '../js/wizard.js';
 import { FR, EN } from './strings.js';
+import { FR as FR2, EN as EN2 } from './strings-tabs.js';
+import { DataTab } from './data.js';
+import { ReportsTab } from './reports.js';
 
 useDatabase('ring-mapping-prep');
 addStrings(FR, EN);
+addStrings(FR2, EN2);
 
-const APP_VERSION = 'p7'; // garder en phase avec VERSION dans prep/sw.js
+const APP_VERSION = 'p8'; // garder en phase avec VERSION dans prep/sw.js
 const HISTORY = 40;
 const RECENT = 25;
 const $ = (id) => document.getElementById(id);
@@ -27,6 +31,7 @@ let PROJECTS = [];
 let P = null;
 let TUNNELS = []; // etat de chaque tunnel du projet courant
 let author = '';
+let TAB = 'board';
 
 // --- Messages --------------------------------------------------------------
 let toastTimer;
@@ -66,7 +71,8 @@ async function loadProject(id) {
 
 async function refresh() {
   $('welcome').hidden = !!P;
-  $('board').hidden = !P;
+  $('ppTabs').hidden = !P;
+  for (const id of ['board', 'data', 'reports']) $(id).hidden = !P || TAB !== id;
   $('bEdit').hidden = !P;
   $('project').hidden = !PROJECTS.length;
   $('project').innerHTML = PROJECTS.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
@@ -82,7 +88,40 @@ async function refresh() {
   await history();
   const sent = await store.getMeta('sentField-' + P.id);
   $('lastSent').textContent = sent ? tr('prep.lastSent', { d: when(sent.at), r: sent.rings, f: sent.defects }) : tr('prep.neverSent');
+  if (TAB === 'data') data.show();
+  if (TAB === 'reports') await reports.show();
 }
+
+// --- Onglets : Projet, Donnees, Rapports ---------------------------------------
+const app = {
+  project: () => P,
+  tunnels: () => TUNNELS,
+  author: () => author,
+  say: (m) => say(m),
+};
+const data = new DataTab(app);
+const reports = new ReportsTab(app);
+
+function placeholders() {
+  document.querySelectorAll('[data-i18n-ph]').forEach((e) => (e.placeholder = tr(e.dataset.i18nPh)));
+  data.labels();
+}
+
+async function showTab(id) {
+  TAB = id;
+  document.querySelectorAll('#ppTabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+  for (const x of ['board', 'data', 'reports']) $(x).hidden = !P || x !== id;
+  if (!P) return;
+  if (id === 'board') {
+    tunnelTable();
+    recentTable();
+  } else if (id === 'data') data.show();
+  else await reports.show();
+}
+$('ppTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (b) showTab(b.dataset.tab);
+});
 
 function tunnelTable() {
   $('tunRows').innerHTML = TUNNELS.map((T) => {
@@ -279,6 +318,7 @@ $('lang').onchange = async (e) => {
   prefs.lang = e.target.value;
   await store.setMeta('lang', prefs.lang);
   applyI18n();
+  placeholders();
   if (!$('wiz').hidden) wizard.render();
   await refresh();
 };
@@ -295,6 +335,7 @@ $('unit').onchange = async (e) => {
   $('unit').value = prefs.unit;
   $('version').textContent = APP_VERSION;
   applyI18n();
+  placeholders();
   author = await store.getMeta('author', '');
   $('author').value = author;
   navigator.storage?.persist?.();

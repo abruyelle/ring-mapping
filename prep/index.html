@@ -34,6 +34,12 @@
     </div>
   </header>
 
+  <nav class="pp-tabs" id="ppTabs" role="tablist" hidden>
+    <button type="button" role="tab" data-tab="board" aria-selected="true" data-i18n="tab.project"></button>
+    <button type="button" role="tab" data-tab="data" aria-selected="false" data-i18n="tab.data"></button>
+    <button type="button" role="tab" data-tab="reports" aria-selected="false" data-i18n="tab.reports"></button>
+  </nav>
+
   <section class="panel pp-empty" id="welcome" hidden>
     <h2 data-i18n="prep.welcome"></h2>
     <p class="empty" data-i18n="prep.welcomeHelp"></p>
@@ -93,7 +99,168 @@
       <button class="btn danger" id="bDelete" type="button" data-i18n="prep.delete"></button>
     </section>
   </div>
+
+  <!-- Donnees : verification, corrections, saisie, suivi des reparations -->
+  <div id="data" hidden>
+    <section class="panel pp-filters">
+      <label class="f"><span data-i18n="dt.tunnel"></span><select id="dtTunnel"></select></label>
+      <label class="f"><span data-i18n="col.type"></span><select id="dtType"></select></label>
+      <label class="f"><span data-i18n="col.status"></span><select id="dtStat"></select></label>
+      <label class="f"><span data-i18n="col.severity"></span><select id="dtSev"></select></label>
+      <label class="f"><span data-i18n="dt.verified"></span><select id="dtVer"></select></label>
+      <label class="f"><span data-i18n="col.by"></span><select id="dtBy"></select></label>
+      <label class="f"><span data-i18n="dt.from"></span><input id="dtFrom" type="date"></label>
+      <label class="f"><span data-i18n="dt.to"></span><input id="dtTo" type="date"></label>
+      <label class="f pp-num"><span data-i18n="dt.r1"></span><input id="dtR1" type="number" min="1"></label>
+      <label class="f pp-num"><span data-i18n="dt.r2"></span><input id="dtR2" type="number" min="1"></label>
+      <label class="f pp-q"><span data-i18n="dt.search"></span><input id="dtQ" type="search"></label>
+      <label class="pp-check"><input id="dtDup" type="checkbox"> <span data-i18n="dt.dupOnly"></span></label>
+      <button class="btn" id="dtReset" type="button" data-i18n="dt.reset"></button>
+      <p class="empty small pp-count" id="dtCount"></p>
+    </section>
+
+    <section class="panel">
+      <div class="tablehead pp-maphead">
+        <h2 data-i18n="dt.map"></h2>
+        <div class="tools" id="dtTools">
+          <button class="btn mini" type="button" data-tool="view" aria-pressed="true" data-i18n="tool.view"></button>
+          <button class="btn mini" type="button" data-tool="crack" data-i18n="tool.crack"></button>
+          <button class="btn mini" type="button" data-tool="leak" data-i18n="tool.leak"></button>
+          <button class="btn mini" type="button" data-tool="spall" data-i18n="tool.spall"></button>
+          <button class="btn mini" type="button" data-tool="lip" data-i18n="tool.lip"></button>
+          <button class="btn mini" type="button" data-tool="zone" data-i18n="tool.zone"></button>
+          <button class="btn mini" type="button" data-tool="other" data-i18n="tool.other"></button>
+        </div>
+        <label class="zoom"><span data-i18n="dt.zoom"></span><input id="dtZoom" type="range" min="1" max="14" step="0.5" value="4"></label>
+        <form class="go" id="dtGo"><span data-i18n="dt.go"></span><input id="dtGoN" type="number" min="1"></form>
+      </div>
+      <div class="scroller pp-map" id="dtScroller"></div>
+      <p class="legend" data-i18n="dt.mapHelp"></p>
+    </section>
+
+    <div class="pp-split">
+      <section class="panel">
+        <div class="tablehead">
+          <h2 data-i18n="dt.table"></h2>
+          <div class="switch pp-bulk" id="dtBulk" hidden>
+            <span class="empty small" id="dtBulkN"></span>
+            <button class="btn mini" id="dtBulkVer" type="button" data-i18n="dt.bulkVer"></button>
+            <select id="dtBulkStat" data-i18n-aria="dt.bulkStat"></select>
+            <button class="btn mini danger" id="dtBulkDel" type="button" data-i18n="dt.bulkDel"></button>
+          </div>
+        </div>
+        <div class="tablewrap pp-tall"><table class="pp-dtable"><thead><tr>
+          <th><input id="dtAll" type="checkbox" data-i18n-aria="dt.check"></th><th data-i18n="col.ring"></th><th data-i18n="col.station"></th><th data-i18n="r.seg"></th><th data-i18n="r.pos"></th>
+          <th data-i18n="col.type"></th><th data-i18n="col.severity"></th><th data-i18n="col.status"></th><th>✓</th><th data-i18n="col.photos"></th>
+          <th data-i18n="col.date"></th><th data-i18n="col.by"></th><th data-i18n="col.note"></th><th data-i18n="dt.changed"></th>
+        </tr></thead><tbody id="dtRows"></tbody></table></div>
+      </section>
+      <aside class="panel box pp-detail" id="dtDetail"></aside>
+    </div>
+
+    <div class="pp-cols">
+      <form class="panel box" id="dtNew">
+        <h2 data-i18n="dt.entry"></h2>
+        <p class="empty small" data-i18n="dt.entryHelp"></p>
+        <div class="pp-grid">
+          <label class="f"><span data-i18n="col.type"></span><select id="nT"></select></label>
+          <label class="f"><span data-i18n="dt.n1"></span><input id="nN1" type="number" min="1" required></label>
+          <label class="f"><span data-i18n="dt.p1"></span><input id="nP1" required placeholder="3h30"></label>
+          <span id="nEnd" class="pp-sub">
+            <label class="f"><span data-i18n="dt.n2"></span><input id="nN2" type="number" min="1"></label>
+            <label class="f"><span data-i18n="dt.p2"></span><input id="nP2" placeholder="4h"></label>
+          </span>
+          <label class="f"><span data-i18n="col.severity"></span><select id="nG"></select></label>
+          <label class="f"><span data-i18n="col.status"></span><select id="nS"></select></label>
+          <label class="f"><span data-i18n="d.date"></span><input id="nD" type="date"></label>
+          <label class="f"><span data-i18n="d.by"></span><input id="nB"></label>
+        </div>
+        <label class="f"><span data-i18n="col.note"></span><input id="nNote"></label>
+        <div><button class="btn primary" type="submit" data-i18n="dt.add"></button></div>
+      </form>
+      <section class="panel box">
+        <h2 data-i18n="dt.paste"></h2>
+        <p class="empty small" data-i18n="dt.pasteHelp"></p>
+        <textarea id="dtPaste" rows="6" class="pp-paste" spellcheck="false" data-i18n-aria="dt.paste"></textarea>
+        <p class="empty small" id="dtPasteInfo"></p>
+        <div><button class="btn primary" id="dtPasteGo" type="button" disabled data-i18n="dt.pasteGo"></button></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Rapports : en-tete, type, filtres, contenu, apercu -->
+  <div id="reports" hidden>
+    <div class="rp-layout">
+      <div class="rp-side">
+        <section class="panel box">
+          <h2 data-i18n="rp.kind"></h2>
+          <select id="rpKind" class="pp-sel">
+            <option value="inspection" data-i18n="rp.k.inspection"></option>
+            <option value="periodic" data-i18n="rp.k.periodic"></option>
+            <option value="stats" data-i18n="rp.k.stats"></option>
+          </select>
+          <div class="switch">
+            <button class="btn primary" id="rpPrint" type="button" data-i18n="rp.print"></button>
+            <button class="btn" id="rpExcel" type="button" data-i18n="rp.excel"></button>
+            <button class="btn" id="rpPreview" type="button" data-i18n="rp.preview"></button>
+          </div>
+        </section>
+        <section class="panel box">
+          <h2 data-i18n="rp.filters"></h2>
+          <label class="f"><span data-i18n="rp.period"></span><select id="rpPeriod">
+            <option value="all" data-i18n="rp.p.all"></option><option value="today" data-i18n="rp.p.today"></option>
+            <option value="yesterday" data-i18n="rp.p.yesterday"></option><option value="d7" data-i18n="rp.p.d7"></option>
+            <option value="week" data-i18n="rp.p.week"></option><option value="lastWeek" data-i18n="rp.p.lastWeek"></option>
+            <option value="month" data-i18n="rp.p.month"></option><option value="lastMonth" data-i18n="rp.p.lastMonth"></option>
+            <option value="custom" data-i18n="rp.p.custom"></option></select></label>
+          <div class="row2" id="rpCustom" hidden>
+            <label class="f"><span data-i18n="dt.from"></span><input id="rpFrom" type="date"></label>
+            <label class="f"><span data-i18n="dt.to"></span><input id="rpTo" type="date"></label>
+          </div>
+          <div class="row2">
+            <label class="f"><span data-i18n="dt.r1"></span><input id="rpR1" type="number" min="1"></label>
+            <label class="f"><span data-i18n="dt.r2"></span><input id="rpR2" type="number" min="1"></label>
+          </div>
+          <fieldset class="pp-set"><legend data-i18n="rp.tunnels"></legend><div id="rpTunnels"></div></fieldset>
+          <fieldset class="pp-set"><legend data-i18n="rp.types"></legend><div id="rpTypes"></div></fieldset>
+          <fieldset class="pp-set"><legend data-i18n="rp.statuses"></legend><div id="rpStats"></div></fieldset>
+          <label class="pp-check"><input id="rpVer" type="checkbox"> <span data-i18n="rp.verifiedOnly"></span></label>
+        </section>
+        <section class="panel box">
+          <h2 data-i18n="rp.content"></h2>
+          <div id="rpContent" class="pp-checks"></div>
+        </section>
+        <section class="panel box">
+          <h2 data-i18n="rp.head"></h2>
+          <label class="f"><span data-i18n="rp.h.title"></span><input id="rh-title"></label>
+          <label class="f"><span data-i18n="rp.h.client"></span><input id="rh-client"></label>
+          <div class="row2">
+            <label class="f"><span data-i18n="rp.h.doc"></span><input id="rh-doc"></label>
+            <label class="f"><span data-i18n="rp.h.rev"></span><input id="rh-rev"></label>
+          </div>
+          <div class="row2">
+            <label class="f"><span data-i18n="rp.h.author"></span><input id="rh-author"></label>
+            <label class="f"><span data-i18n="rp.h.checker"></span><input id="rh-checker"></label>
+          </div>
+          <div class="row2">
+            <div class="pp-logo"><label class="btn mini"><span data-i18n="rp.h.logo1"></span><input id="rhLogoIn1" type="file" accept="image/*" class="vh"></label><div id="rhLogo1"></div></div>
+            <div class="pp-logo"><label class="btn mini"><span data-i18n="rp.h.logo2"></span><input id="rhLogoIn2" type="file" accept="image/*" class="vh"></label><div id="rhLogo2"></div></div>
+          </div>
+        </section>
+      </div>
+      <section class="panel rp-view">
+        <div class="tablehead">
+          <h2 data-i18n="rp.previewTitle"></h2>
+          <span class="empty small" id="rpInfo"></span>
+          <label class="zoom"><span data-i18n="rp.zoom"></span><input id="rpZoom" type="range" min="0.3" max="1" step="0.05" value="0.6"></label>
+        </div>
+        <div class="rp-pages" id="rpPages"></div>
+      </section>
+    </div>
+  </div>
 </div>
+<div id="rpMeasure" class="rp-measure" aria-hidden="true"></div>
+<dialog id="ppPhotoDlg" class="pp-photo"><img id="ppPhoto" alt=""></dialog>
 
 <section id="wiz" hidden></section>
 <div id="report" class="report"></div>

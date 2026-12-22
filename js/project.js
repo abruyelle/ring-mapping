@@ -106,10 +106,14 @@ export function cleanImport(data, project) {
     && [1, 2, 3].includes(f.g) && (STATUS.includes(f.stat) || Object.hasOwn(LEGACY_STATUS, f.stat))
     && Array.isArray(f.pts) && f.pts.length > 0
     && f.pts.every((p) => Number.isFinite(p?.r) && Number.isFinite(p.d) && inRange(f.tunnel, Math.floor(p.r)))
-    && isText(f.date) && isText(f.by) && isText(f.note) && isNum(f.photos) && isDate(f.updatedAt));
+    && isText(f.date) && isText(f.by) && isText(f.note) && isNum(f.photos) && isDate(f.updatedAt)
+    // Suivi des reparations et verification (app Preparation) : facultatifs, mais conformes.
+    && (f.history === undefined || (Array.isArray(f.history) && f.history.length <= 200 && f.history.every((h) => h && typeof h === 'object'
+      && STATUS.includes(h.stat) && typeof h.date === 'string' && isText(h.by) && isText(h.note) && isText(h.at))))
+    && (f.verified === undefined || (f.verified && typeof f.verified === 'object' && isText(f.verified.by) && isText(f.verified.at))));
   const photos = (data.photos ?? []).filter((p) => isId(p?.id) && isId(p.defect) && totals.has(p.tunnel)
     && typeof p.data === 'string' && (IMAGE.test(p.data) || (p.deleted === true && p.data === ''))
-    && isText(p.by) && isDate(p.createdAt) && isDate(p.updatedAt));
+    && isText(p.by) && isDate(p.createdAt) && isDate(p.updatedAt) && (p.stage === undefined || ['found', 'repair', 'after'].includes(p.stage)));
   const meta = (data.meta ?? []).filter((m) => typeof m?.k === 'string' && m.k.startsWith('offset-')
     && totals.has(m.k.slice('offset-'.length)) && isNum(m.v));
   const rejected = data.rings.length + data.defects.length + (data.photos?.length ?? 0) + (data.meta?.length ?? 0)

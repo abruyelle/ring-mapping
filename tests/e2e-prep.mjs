@@ -203,6 +203,126 @@ try {
   await save(pc, '#bBackup', 'prep-sauvegarde.json');
   assert.equal((await json('prep-sauvegarde.json')).photos.length, 1);
 
+  // Onglet Donnees : formulaire, collage Excel, carte, verification, suivi des reparations, photos, actions groupees.
+  const rows = () => pc.locator('#dtRows tr[data-id]').count();
+  await pc.click('#ppTabs [data-tab="data"]');
+  await pc.waitForSelector('#data:not([hidden])');
+  assert.ok(await pc.locator('#board').isHidden());
+  await pc.waitForFunction(() => document.querySelectorAll('#dtRows tr[data-id]').length === 1);
+  await pc.selectOption('#nT', 'crack');
+  assert.ok(await pc.locator('#nEnd').isVisible());
+  await pc.fill('#nN1', '20');
+  await pc.fill('#nP1', '3h');
+  await pc.fill('#nN2', '22');
+  await pc.fill('#nP2', '4h30');
+  await pc.fill('#nNote', 'saisie bureau');
+  await pc.click('#dtNew button[type="submit"]');
+  await pc.waitForFunction(() => document.querySelectorAll('#dtRows tr[data-id]').length === 2);
+  assert.match(await pc.textContent('#dtDetail'), /Fissure · Anneau 20–22/);
+  await pc.fill('#dtPaste', 'Anneau\tPosition\tType\tGravité\n30\t3h\tÉpaufrure\tMajeure\n30\t3h20\tspall\t1\n9999\t3h\tleak\t1\n');
+  await pc.waitForFunction(() => /2 lignes prêtes · 1 erreurs/.test(document.querySelector('#dtPasteInfo').textContent));
+  await pc.click('#dtPasteGo');
+  await pc.waitForFunction(() => document.querySelectorAll('#dtRows tr[data-id]').length === 4);
+  assert.match(await pc.textContent('#dtCount'), /2 doublons possibles/);
+  await pc.check('#dtDup');
+  assert.equal(await rows(), 2);
+  await pc.uncheck('#dtDup');
+  const mapBox = await pc.locator('#dtScroller canvas').boundingBox();
+  await pc.click('#dtTools [data-tool="lip"]');
+  await pc.mouse.click(mapBox.x + mapBox.width * 0.6, mapBox.y + 200);
+  await pc.waitForFunction(() => document.querySelectorAll('#dtRows tr[data-id]').length === 5);
+  assert.equal(await pc.getAttribute('#dtTools [data-tool="view"]', 'aria-pressed'), 'true', 'retour a Consulter');
+  await pc.screenshot({ path: join(out, 'p4-donnees.png'), fullPage: true });
+
+  // Le defaut recu du terrain : verifie, en reparation, puis clos avec une photo apres reparation.
+  await pc.selectOption('#dtType', 'leak');
+  assert.equal(await rows(), 1);
+  await pc.click('#dtRows tr[data-id]');
+  await pc.waitForSelector('#xV');
+  await pc.check('#xV');
+  await pc.waitForFunction(() => /par Bureau/.test(document.querySelector('#dtDetail').textContent));
+  await pc.selectOption('#xS', 'repair');
+  await pc.waitForFunction(() => document.querySelectorAll('.pp-hist li:not(.empty)').length === 1);
+  await pc.selectOption('#hS', 'closed');
+  await pc.fill('#hN', 'injection résine, entreprise X');
+  await pc.click('#xHist button');
+  await pc.waitForFunction(() => document.querySelectorAll('.pp-hist li:not(.empty)').length === 2);
+  assert.equal(await pc.inputValue('#xS'), 'closed');
+  await pc.selectOption('#xStage', 'after');
+  await pc.setInputFiles('#xPhoto', 'icon-192.png');
+  await pc.waitForFunction(() => document.querySelectorAll('#xThumbs img').length === 2);
+  assert.match(await pc.textContent('#xThumbs'), /Après réparation/);
+  await pc.click('#dtReset');
+  await pc.selectOption('#dtVer', 'ok');
+  assert.equal(await rows(), 1);
+  await pc.click('#dtReset');
+  assert.equal(await rows(), 5);
+
+  // Actions groupees : tout marquer verifie, puis supprimer la derniere saisie.
+  await pc.check('#dtAll');
+  await pc.click('#dtBulkVer');
+  await pc.waitForFunction(() => /0 à vérifier/.test(document.querySelector('#dtCount').textContent));
+  await pc.uncheck('#dtAll');
+  await pc.selectOption('#dtType', 'lip');
+  await pc.check('#dtRows [data-chk]');
+  await pc.click('#dtBulkDel');
+  await pc.waitForFunction(() => document.querySelectorAll('#dtRows tr[data-id]').length === 0);
+  await pc.click('#dtReset');
+  assert.equal(await rows(), 4);
+
+  // Les corrections repartent avec le paquet suivant.
+  await pc.click('#ppTabs [data-tab="board"]');
+  await pc.waitForSelector('#board:not([hidden])');
+  await save(pc, '#bBackup', 'prep-sauvegarde-2.json');
+  const saved2 = await json('prep-sauvegarde-2.json');
+  const leak = saved2.defects.find((f) => f.type === 'leak');
+  assert.equal(leak.stat, 'closed');
+  assert.deepEqual(leak.history.map((h) => h.stat), ['repair', 'closed']);
+  assert.equal(leak.verified.by, 'Bureau');
+  assert.ok(saved2.photos.some((p) => p.stage === 'after'));
+  assert.equal(saved2.defects.filter((f) => f.deleted).length, 1);
+
+  // Onglet Rapports : en-tete, logo, contenu, apercu page par page, impression, Excel detaille.
+  await pc.click('#ppTabs [data-tab="reports"]');
+  await pc.waitForSelector('#reports:not([hidden])');
+  await pc.waitForFunction(() => document.querySelectorAll('#rpPages .rp-page').length >= 3);
+  await pc.fill('#rh-title', 'Inspection du revêtement');
+  await pc.fill('#rh-client', 'Client test');
+  await pc.fill('#rh-doc', 'DOC-001');
+  await pc.locator('#rh-doc').blur();
+  await pc.setInputFiles('#rhLogoIn1', 'icon-192.png');
+  await pc.waitForFunction(() => document.querySelector('#rpPages .rp-cover .rp-logos img') !== null);
+  assert.match(await pc.textContent('#rpPages .rp-cover'), /Inspection du revêtement/);
+  assert.match(await pc.textContent('#rpPages .rp-cover'), /DOC-001/);
+  await pc.check('#rpContent input[value="stats"]');
+  await pc.waitForFunction(() => document.querySelectorAll('#rpPages .rp-chart').length >= 6);
+  assert.ok(await pc.locator('#rpPages .rp-photos img').count() >= 2, 'fiches photo');
+  assert.ok(await pc.evaluate(() => [...document.querySelectorAll('#rpPages .rp-body')].every((b) => b.scrollHeight <= b.clientHeight + 1)), 'rien ne deborde des pages');
+  assert.match(await pc.textContent('#rpInfo'), /pages/);
+  await pc.screenshot({ path: join(out, 'p5-rapports.png') });
+  await pc.click('#rpPrint');
+  await pc.waitForFunction(() => document.querySelectorAll('#report .rp-page').length === document.querySelectorAll('#rpPages .rp-page').length);
+  await pc.pdf({ path: join(out, 'prep-rapport-inspection.pdf'), preferCSSPageSize: true, printBackground: true });
+  await pc.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await pc.selectOption('#rpKind', 'periodic');
+  await pc.waitForFunction(() => /Synthèse de la période/.test(document.querySelector('#rpPages').textContent));
+  assert.equal(await pc.inputValue('#rpPeriod'), 'week');
+  await pc.selectOption('#rpKind', 'stats');
+  await pc.waitForFunction(() => document.querySelectorAll('#rpPages .rp-chart').length >= 6 && !document.querySelector('#rpPages .rp-strip'));
+  await pc.click('#rpPrint');
+  await pc.waitForFunction(() => document.querySelectorAll('#report .rp-chart').length >= 6);
+  await pc.pdf({ path: join(out, 'prep-rapport-stats.pdf'), preferCSSPageSize: true, printBackground: true });
+  await pc.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await save(pc, '#rpExcel', 'prep-rapport-detaille.xlsx');
+  const xlsx = await readFile(join(out, 'prep-rapport-detaille.xlsx'));
+  assert.equal(xlsx.subarray(0, 2).toString(), 'PK', 'classeur Excel');
+  for (const sheet of ['Synthèse', 'Défauts', 'Anneaux', 'Suivi des réparations']) assert.ok(xlsx.includes(Buffer.from(sheet)), 'feuille ' + sheet);
+  await pc.reload();
+  await pc.waitForSelector('#board:not([hidden])');
+  await pc.click('#ppTabs [data-tab="reports"]');
+  await pc.waitForFunction(() => document.querySelector('#rh-doc').value === 'DOC-001' && document.querySelector('#rpKind').value === 'stats');
+  await pc.click('#ppTabs [data-tab="board"]');
+
   // Langue et unites.
   await pc.selectOption('#lang', 'en');
   await pc.waitForFunction(() => document.body.textContent.includes('Received from devices'));

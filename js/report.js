@@ -41,7 +41,7 @@ export function defectRow(f, t) {
 
 export const sortDefects = (list) => [...list].sort((x, y) => x.pts[0].r - y.pts[0].r);
 
-function stripImage(t, fromRing, toRing) {
+export function stripImage(t, fromRing, toRing) {
   const canvas = document.createElement('canvas');
   canvas.width = STRIP_W;
   canvas.height = STRIP_H;

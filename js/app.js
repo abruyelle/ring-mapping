@@ -11,7 +11,7 @@ import { solvePose } from './pose.js';
 import { loadTunnelState } from './tunnel.js';
 import { offerFile, packetFile, readJSON, receiveData } from './exchange.js';
 
-const APP_VERSION = 'v23'; // garder en phase avec VERSION dans sw.js
+const APP_VERSION = 'v24'; // garder en phase avec VERSION dans sw.js
 const AXIS = 76;
 const TOP = 34;
 const MAP_H = 400;
@@ -356,7 +356,12 @@ function detail() {
     };
     if ($('dT')) $('dT').onchange = (e) => { f.type = e.target.value; save().then(detail); };
     bind('dG', (v) => (f.g = Number(v)));
-    bind('dS', (v) => (f.stat = v));
+    // Changement de statut : une etape s'ajoute au suivi des reparations (lu par l'app Preparation).
+    bind('dS', (v) => {
+      if (v === f.stat) return;
+      f.history = [...(f.history ?? []), { date: new Date().toISOString().slice(0, 10), stat: v, by: S.author, note: '', at: new Date().toISOString() }];
+      f.stat = v;
+    });
     bind('dD', (v) => (f.date = v));
     bind('dB', (v) => (f.by = v));
     bind('dN', (v) => (f.note = v));

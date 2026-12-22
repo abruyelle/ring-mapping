@@ -1,10 +1,10 @@
 // App Preparation disponible hors ligne. Incrementer VERSION a chaque livraison.
 // Le nom ne commence pas par 'ring-mapping-' : l'app Terrain efface ces caches-la a chaque mise a jour.
-const VERSION = 'rm-prep-7'; // garder en phase avec APP_VERSION dans prep/prep.js
+const VERSION = 'rm-prep-8'; // garder en phase avec APP_VERSION dans prep/prep.js
 const FILES = [
-  './', 'index.html', 'prep.css', 'wizard.css', 'prep.js', 'strings.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  './', 'index.html', 'prep.css', 'wizard.css', 'prep.js', 'strings.js', 'strings-tabs.js', 'data.js', 'map.js', 'reports.js', 'charts.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   '../styles.css', '../lib/xlsx.mini.min.js',
-  '../js/config.js', '../js/draw.js', '../js/exchange.js', '../js/geometry.js', '../js/i18n.js', '../js/project.js',
+  '../js/config.js', '../js/draw.js', '../js/exchange.js', '../js/geometry.js', '../js/i18n.js', '../js/photos.js', '../js/project.js',
   '../js/report.js', '../js/rfr.js', '../js/store.js', '../js/tunnel.js', '../js/wizard.js',
 ];
 
