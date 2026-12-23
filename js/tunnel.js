@@ -17,6 +17,7 @@ export function tunnelState(project, cfg, rings, defects, offsetM) {
     axis: project.axis && cfg.axisStart !== undefined ? { path: new AxisPath(project.axis), dir: cfg.axisDir } : null,
     key: project.id + '/' + cfg.id,
     projectName: project.name,
+    qc: project.qc ?? null, // controle des reparations (option du projet)
     geo,
     typeOf,
     layout: new Layout(cfg.plan, cfg.total, widthOf),

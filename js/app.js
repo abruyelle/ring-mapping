@@ -10,8 +10,9 @@ import { compressImage } from './photos.js';
 import { solvePose } from './pose.js';
 import { loadTunnelState } from './tunnel.js';
 import { offerFile, packetFile, readJSON, receiveData } from './exchange.js';
+import { bindQcForm, holdBlocks, qcFormHtml } from './qc.js';
 
-const APP_VERSION = 'v24'; // garder en phase avec VERSION dans sw.js
+const APP_VERSION = 'v25'; // garder en phase avec VERSION dans sw.js
 const AXIS = 76;
 const TOP = 34;
 const MAP_H = 400;
@@ -321,6 +322,7 @@ function defectForm(f) {
     <div class="row2"><label class="f">${tr('d.date')} <input id="dD" type="date" value="${esc(f.date)}"></label>
     <label class="f">${tr('d.by')} <input id="dB" value="${esc(f.by)}"></label></div>
     <label class="f">${tr('col.note')} <textarea id="dN" rows="2">${esc(f.note)}</textarea></label>
+    ${qcFormHtml(f, T, 'd', esc)}
     <div class="thumbs" id="dThumbs"></div>
     <label class="btn primary center"><span>${tr('d.addPhotos')}</span><input id="dPhoto" type="file" accept="image/*" multiple class="vh"></label>
     <div class="switch">${S.v3d ? '' : `<button class="btn" id="d3d" type="button">${tr('d.view3d')}</button>`}<button class="btn" id="dMove" type="button">${tr(TYPES[f.type].line ? 'd.moveLine' : 'd.movePoint')}</button>
@@ -357,11 +359,19 @@ function detail() {
     if ($('dT')) $('dT').onchange = (e) => { f.type = e.target.value; save().then(detail); };
     bind('dG', (v) => (f.g = Number(v)));
     // Changement de statut : une etape s'ajoute au suivi des reparations (lu par l'app Preparation).
-    bind('dS', (v) => {
+    $('dS').onchange = (e) => {
+      const v = e.target.value;
       if (v === f.stat) return;
+      // Point d'arret EOR (option du projet) : statut refuse tant que le visa manque.
+      if (holdBlocks(f, T, v)) {
+        e.target.value = f.stat;
+        return say(tr('q.hold'));
+      }
       f.history = [...(f.history ?? []), { date: new Date().toISOString().slice(0, 10), stat: v, by: S.author, note: '', at: new Date().toISOString() }];
       f.stat = v;
-    });
+      save().then(detail);
+    };
+    bindQcForm(f, 'd', { $, save: () => save().then(detail), author: () => S.author, say });
     bind('dD', (v) => (f.date = v));
     bind('dB', (v) => (f.by = v));
     bind('dN', (v) => (f.note = v));

@@ -12,13 +12,14 @@ import { Wizard } from '../js/wizard.js';
 import { FR, EN } from './strings.js';
 import { FR as FR2, EN as EN2 } from './strings-tabs.js';
 import { DataTab } from './data.js';
+import { parseMeasure, qcCounts, qcOn, shown, measureUnit } from '../js/qc.js';
 import { ReportsTab } from './reports.js';
 
 useDatabase('ring-mapping-prep');
 addStrings(FR, EN);
 addStrings(FR2, EN2);
 
-const APP_VERSION = 'p9'; // garder en phase avec VERSION dans prep/sw.js
+const APP_VERSION = 'p10'; // garder en phase avec VERSION dans prep/sw.js
 const HISTORY = 40;
 const RECENT = 25;
 const $ = (id) => document.getElementById(id);
@@ -86,6 +87,7 @@ async function refresh() {
   TUNNELS = await Promise.all(P.tunnels.map((t) => loadTunnelState(P, t)));
   tunnelTable();
   recentTable();
+  qcPanel();
   await history();
   const sent = await store.getMeta('sentField-' + P.id);
   $('lastSent').textContent = sent ? tr('prep.lastSent', { d: when(sent.at), r: sent.rings, f: sent.defects }) : tr('prep.neverSent');
@@ -136,13 +138,56 @@ function tunnelTable() {
       <td class="r">${built} / ${T.total}<span class="pp-bar"><i style="width:${pct}%"></i></span></td>
       <td class="r">${built ? `${esc(T.clientCh(built))}<br><span class="empty small">${esc(T.tunnelCh(built))}</span>` : '–'}</td>
       <td>${last ? esc([last.date, 'K' + last.key].filter(Boolean).join(' · ')) : '–'}</td>
-      <td class="r">${open} / ${T.defects.length}</td>
+      <td class="r">${open} / ${T.defects.length}${qcAlert(T)}</td>
       <td><label class="btn"><span>${tr('prep.rfrImport')}</span><input type="file" accept=".csv,text/csv" class="vh" data-rfr="${esc(T.id)}"></label>
         <span class="empty small">${T.clientStart == null ? tr('prep.noOffset') : tr('pose.offset', { v: `${T.clientCh(1)} (${tr(T.clientDir < 0 ? 'ch.down' : 'ch.up')})` })}</span></td>
       <td><div class="switch"><button class="btn" type="button" data-pdf="${esc(T.id)}">${tr('exp.pdf')}</button><button class="btn" type="button" data-xls="${esc(T.id)}">${tr('exp.excel')}</button></div></td>
     </tr>`;
   }).join('');
 }
+
+// Controle des reparations (option) : alertes du tunnel, vides si l'option est desactivee ou rien a signaler.
+function qcAlert(T) {
+  if (!qcOn(T)) return '';
+  const c = qcCounts(T);
+  return c.late + c.soon + c.eor ? `<br><span class="small ${c.late ? 'pp-late' : 'empty'}">${esc(tr('q.alert', { l: c.late, s: c.soon, e: c.eor }))}</span>` : '';
+}
+
+const QC_INPUTS = [['qcCrack', 'crack', 'w'], ['qcSpall', 'spall', 'dp'], ['qcStep', 'step', 'st']];
+const FT_PER_M = 3937 / 1200;
+
+function qcPanel() {
+  const q = P.qc ?? {};
+  $('qcOn').checked = !!q.on;
+  $('qcFields').hidden = !q.on;
+  $('qcSpec').value = q.spec ?? '';
+  for (const [id, k, mk] of QC_INPUTS) $(id).value = shown(mk, q[k]);
+  $('qcWithin').value = q.withinFt != null ? Number((prefs.unit === 'm' ? q.withinFt / FT_PER_M : q.withinFt).toFixed(2)) : '';
+  $('qcEor').checked = !!q.eor;
+  document.querySelectorAll('[data-qcu]').forEach((e) => (e.textContent = e.dataset.qcu === 'len' ? prefs.unit : measureUnit(e.dataset.qcu)));
+}
+
+$('qcOn').onchange = (e) => ($('qcFields').hidden = !e.target.checked);
+$('qcSave').onclick = async () => {
+  const raw = { on: $('qcOn').checked, spec: $('qcSpec').value, eor: $('qcEor').checked };
+  for (const [id, k, mk] of QC_INPUTS) {
+    const v = parseMeasure(mk, $(id).value);
+    if (v === undefined) return say(tr('q.bad'));
+    if (v != null) raw[k] = v;
+  }
+  const w = $('qcWithin').value.trim().replace(',', '.');
+  if (w) {
+    const x = Number(w);
+    if (!(x >= 0)) return say(tr('q.bad'));
+    raw.withinFt = Number((prefs.unit === 'm' ? x * FT_PER_M : x).toFixed(3));
+  }
+  // Nouvelle date de modification : le projet a jour remplace l'ancien sur les appareils au prochain envoi.
+  const p = normalizeProject({ ...P, qc: raw, updatedAt: new Date().toISOString() });
+  await addProject(p);
+  P = p;
+  await refresh();
+  say(tr('q.saved'));
+};
 
 function recentTable() {
   const rows = TUNNELS.flatMap((T) => T.defects.map((f) => ({ f, T })))
@@ -166,7 +211,8 @@ const wizard = new Wizard($('wiz'), {
   ids: () => PROJECTS.map((p) => p.id),
   project: (id) => PROJECTS.find((p) => p.id === id),
   async save(raw) {
-    const p = normalizeProject(raw);
+    // L'assistant ne connait pas le controle des reparations : on garde les reglages du projet.
+    const p = normalizeProject({ ...raw, qc: raw.qc ?? PROJECTS.find((x) => x.id === raw.id)?.qc });
     await addProject(p);
     await loadProject(p.id);
     say(tr('msg.projectSaved'));

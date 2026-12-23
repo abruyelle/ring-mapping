@@ -200,3 +200,11 @@
 .xp-status{position:sticky;bottom:0;z-index:15;display:flex;flex-wrap:wrap;gap:6px 18px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:12px var(--mono);color:#3A424A;min-height:30px;box-sizing:border-box}
 @media (max-width:1500px){.xp-charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1200px){.xp-body{flex-wrap:wrap}.xp-side,.xp-detail{position:static;max-height:none;flex:1 1 100%}}
+
+/* Controle des reparations (option du projet) */
+#qcPanel{display:grid;gap:8px}
+.pp-qc{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 14px;align-items:end}
+.pp-unit{display:flex;gap:6px;align-items:center}
+.pp-unit input{flex:1;min-width:0}
+.pp-unit i{font:500 12px var(--mono);color:var(--muted);font-style:normal;min-width:28px}
+.pp-late{color:#B42318;font-weight:600}

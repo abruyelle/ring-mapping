@@ -2,6 +2,7 @@
 // (facon Qlik), vue d'ensemble du tunnel, mini-graphiques cliquables et encart 3D synchronise.
 import { STATUS, TYPES } from '../js/config.js';
 import { t as tr } from '../js/i18n.js';
+import { QC_LEVELS, qcCheck, qcOn } from '../js/qc.js';
 import { drawStrip } from '../js/draw.js';
 import { ringSpan } from '../js/report.js';
 
@@ -50,13 +51,18 @@ export function clockText(deg) {
 
 // --- Listes de selection ----------------------------------------------------------------
 // Pour chaque champ : valeurs, libelles et nombre de defauts avec les autres filtres.
-export const FIELDS = ['stat', 'g', 'type', 'ver', 'by'];
+export const FIELDS = ['stat', 'g', 'type', 'ver', 'by', 'qc'];
+
+// Tunnel affiche : l'etat du controle des reparations (option du projet) en depend.
+let QC_T = null;
+export const setQcTunnel = (T) => (QC_T = T);
 
 export function valuesOf(field, T) {
   if (field === 'stat') return STATUS;
   if (field === 'g') return [1, 2, 3];
   if (field === 'type') return Object.keys(TYPES);
   if (field === 'ver') return ['todo', 'ok'];
+  if (field === 'qc') return qcOn(T) ? QC_LEVELS : [];
   return [...new Set(T.defects.map((f) => f.by).filter(Boolean))].sort();
 }
 
@@ -66,10 +72,11 @@ export const valueOfDefect = {
   type: (f) => f.type,
   ver: (f) => (f.verified ? 'ok' : 'todo'),
   by: (f) => f.by,
+  qc: (f) => qcCheck(f, QC_T).level,
 };
 
 const labelOf = (field, v) => (field === 'stat' ? tr('st.' + v) : field === 'g' ? tr('sev.' + v) : field === 'type' ? tr('tool.' + v)
-  : field === 'ver' ? tr(v === 'ok' ? 'dt.ok' : 'dt.todo') : v);
+  : field === 'ver' ? tr(v === 'ok' ? 'dt.ok' : 'dt.todo') : field === 'qc' ? tr('q.l.' + v) : v);
 
 /** Etat de chaque valeur : choisie (verte), possible (blanche) ou exclue (grise, aucun defaut). */
 export function listState(field, values, chosen, pool) {

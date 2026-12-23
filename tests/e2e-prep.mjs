@@ -261,6 +261,43 @@ try {
   await pc.click('#dtReset');
   assert.equal(await rows(), 5);
 
+  // Controle des reparations : option du projet, absente par defaut, puis activee (seuil fissure, 300 ft, visa EOR).
+  assert.ok(await pc.locator('#data th[data-qc]').first().isHidden(), 'option desactivee : pas de colonnes');
+  assert.equal(await pc.locator('#xpLists [data-f="qc"]').count(), 0);
+  await pc.click('#ppTabs [data-tab="board"]');
+  assert.ok(await pc.locator('#qcFields').isHidden());
+  await pc.check('#qcOn');
+  await pc.fill('#qcSpec', '02425');
+  await pc.fill('#qcCrack', '0.012');
+  await pc.fill('#qcWithin', '300');
+  await pc.check('#qcEor');
+  await pc.click('#qcSave');
+  await toast(pc, /Réglages enregistrés/);
+  assert.equal(await pc.inputValue('#qcCrack'), '0.012');
+  await pc.click('#ppTabs [data-tab="data"]');
+  await pc.waitForSelector('#data:not([hidden])');
+  assert.ok(await pc.locator('#data th[data-qc]').first().isVisible());
+  await pc.click('#xpLists [data-f="type"][data-v="crack"]');
+  await pc.click('#dtRows tr[data-id]');
+  await pc.waitForSelector('#xMw');
+  assert.match(await pc.textContent('#dtDetail .qc-box h3'), /Contrôle des réparations \(02425\)/);
+  await pc.fill('#xMw', '0.02');
+  await pc.press('#xMw', 'Tab');
+  await pc.waitForFunction(() => /largeur > 0\.012 in/.test(document.querySelector('#dtDetail').textContent));
+  assert.match(await pc.textContent('#dtDetail'), /dépassée de/, 'front au-dela de 300 ft');
+  await pc.selectOption('#xS', 'repair');
+  await toast(pc, /Visa EOR requis/);
+  assert.equal(await pc.inputValue('#xS'), 'open', 'point d arret : statut refuse sans visa');
+  await pc.check('#xEor');
+  await pc.waitForFunction(() => /visa de Bureau/.test(document.querySelector('#dtDetail').textContent));
+  await pc.selectOption('#xS', 'repair');
+  await pc.waitForFunction(() => document.querySelector('#xS')?.value === 'repair');
+  assert.match(await pc.textContent('#dtRows'), /0\.02 in/);
+  assert.match(await pc.textContent('#xpLists'), /En retard/);
+  await pc.screenshot({ path: join(out, 'p4-controle.png'), fullPage: true });
+  await pc.click('#dtReset');
+  assert.equal(await rows(), 5);
+
   // Actions groupees : tout marquer verifie, puis supprimer la derniere saisie.
   await pc.check('#dtAll');
   await pc.click('#dtBulkVer');

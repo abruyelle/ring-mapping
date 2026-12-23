@@ -1,9 +1,9 @@
 // Garde l'app disponible hors ligne en tunnel. Incrementer VERSION a chaque livraison.
-const VERSION = 'ring-mapping-24'; // garder en phase avec APP_VERSION dans js/app.js
+const VERSION = 'ring-mapping-25'; // garder en phase avec APP_VERSION dans js/app.js
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'lib/xlsx.mini.min.js', 'lib/three.module.min.js', 'js/app.js', 'js/config.js', 'js/draw.js', 'js/exchange.js', 'js/geometry.js',
-  'js/i18n.js', 'js/photos.js', 'js/pose.js', 'js/project.js', 'js/report.js', 'js/rfr.js', 'js/store.js', 'js/tunnel.js', 'js/view3d.js',
+  'js/i18n.js', 'js/photos.js', 'js/pose.js', 'js/project.js', 'js/qc.js', 'js/report.js', 'js/rfr.js', 'js/store.js', 'js/tunnel.js', 'js/view3d.js',
 ];
 
 self.addEventListener('install', (e) => {

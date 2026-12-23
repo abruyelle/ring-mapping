@@ -9,4 +9,6 @@ export const TYPES = {
 };
 
 export const STATUS = ['open', 'repair', 'closed'];
+// Infiltration (spec. 02425) : classes de debit, de sec a ecoulement.
+export const FLOW = ['dry', 'damp', 'drip', 'flow'];
 export const LEGACY_STATUS = { Ouvert: 'open', 'En réparation': 'repair', Clos: 'closed' };

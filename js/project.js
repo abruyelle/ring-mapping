@@ -1,6 +1,7 @@
 // Description d'un projet : tout ce qui change d'un chantier a l'autre tient dans ce fichier.
 // Les longueurs sont dans l'unite du projet (ft ou m). Les chainages RFR sont toujours en metres.
-import { LEGACY_STATUS, STATUS, TYPES } from './config.js';
+import { FLOW, LEGACY_STATUS, STATUS, TYPES } from './config.js';
+import { cleanQc } from './qc.js';
 
 export const FORMAT = 'ring-mapping-project';
 
@@ -72,6 +73,8 @@ export function normalizeProject(raw) {
     circumference, keyTaper, keyPositions, segments, ringTypes, tunnels,
     rfr: { ...TEMPLATE.rfr, ...raw.rfr },
     ...(raw.axis?.points?.length > 1 ? { axis: cleanAxis(raw.axis) } : {}),
+    // Controle des reparations : option du chantier (seuils du cahier des charges), absente par defaut.
+    ...(cleanQc(raw.qc) ? { qc: cleanQc(raw.qc) } : {}),
     // Date de la derniere modification : la version la plus recente du projet l'emporte a la fusion.
     ...(isDate(raw.updatedAt) ? { updatedAt: raw.updatedAt } : {}),
   };
@@ -91,6 +94,8 @@ const isText = (v) => v === undefined || v === null || typeof v === 'string';
 const isDate = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
 const isId = (v) => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
 const isNum = (v) => v === undefined || v === null || Number.isFinite(v);
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const isMeasure = (v) => v === undefined || v === null || (Number.isFinite(v) && v >= 0);
 const IMAGE = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 // Fichier d'echange : tout vient de l'exterieur. Ne passent que les fiches conformes a ce projet.
@@ -110,7 +115,12 @@ export function cleanImport(data, project) {
     // Suivi des reparations et verification (app Preparation) : facultatifs, mais conformes.
     && (f.history === undefined || (Array.isArray(f.history) && f.history.length <= 200 && f.history.every((h) => h && typeof h === 'object'
       && STATUS.includes(h.stat) && typeof h.date === 'string' && isText(h.by) && isText(h.note) && isText(h.at))))
-    && (f.verified === undefined || (f.verified && typeof f.verified === 'object' && isText(f.verified.by) && isText(f.verified.at))));
+    && (f.verified === undefined || (f.verified && typeof f.verified === 'object' && isText(f.verified.by) && isText(f.verified.at)))
+    // Controle des reparations (option du projet) : mesures, decision, visa EOR, non-conformite.
+    && (f.m === undefined || (isObj(f.m) && ['w', 'dp', 'a', 'st'].every((k) => isMeasure(f.m[k])) && (f.m.flow === undefined || FLOW.includes(f.m.flow))))
+    && (f.req === undefined || typeof f.req === 'boolean')
+    && (f.eor === undefined || (isObj(f.eor) && isText(f.eor.by) && isText(f.eor.at) && isText(f.eor.note)))
+    && (f.ncr === undefined || (isObj(f.ncr) && isText(f.ncr.by) && isText(f.ncr.at) && isText(f.ncr.ref))));
   const photos = (data.photos ?? []).filter((p) => isId(p?.id) && isId(p.defect) && totals.has(p.tunnel)
     && typeof p.data === 'string' && (IMAGE.test(p.data) || (p.deleted === true && p.data === ''))
     && isText(p.by) && isDate(p.createdAt) && isDate(p.updatedAt) && (p.stage === undefined || ['found', 'repair', 'after'].includes(p.stage)));

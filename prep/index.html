@@ -84,6 +84,22 @@
       </section>
     </div>
 
+    <!-- Controle des reparations : option du chantier, desactivee par defaut. -->
+    <section class="panel box" id="qcPanel">
+      <h2 data-i18n="q.limits"></h2>
+      <p class="empty small" data-i18n="q.limitsHelp"></p>
+      <label class="pp-check"><input type="checkbox" id="qcOn"> <span data-i18n="q.on"></span></label>
+      <div id="qcFields" class="pp-qc">
+        <label class="f"><span data-i18n="q.spec"></span> <input id="qcSpec" maxlength="40"></label>
+        <label class="f"><span data-i18n="q.lCrack"></span> <span class="pp-unit"><input id="qcCrack" inputmode="decimal"><i data-qcu="w"></i></span></label>
+        <label class="f"><span data-i18n="q.lSpall"></span> <span class="pp-unit"><input id="qcSpall" inputmode="decimal"><i data-qcu="dp"></i></span></label>
+        <label class="f"><span data-i18n="q.lStep"></span> <span class="pp-unit"><input id="qcStep" inputmode="decimal"><i data-qcu="st"></i></span></label>
+        <label class="f"><span data-i18n="q.lWithin"></span> <span class="pp-unit"><input id="qcWithin" inputmode="decimal"><i data-qcu="len"></i></span></label>
+        <label class="pp-check"><input type="checkbox" id="qcEor"> <span data-i18n="q.lEor"></span></label>
+      </div>
+      <div class="switch"><button class="btn primary" id="qcSave" type="button" data-i18n="q.lSave"></button></div>
+    </section>
+
     <section class="panel">
       <div class="tablehead">
         <h2 data-i18n="prep.recent"></h2>
@@ -185,7 +201,7 @@
           </div>
           <div class="tablewrap pp-tall"><table class="pp-dtable"><thead><tr>
             <th><input id="dtAll" type="checkbox" data-i18n-aria="dt.check"></th><th data-i18n="col.ring"></th><th data-i18n="col.station"></th><th data-i18n="r.seg"></th><th data-i18n="r.pos"></th>
-            <th data-i18n="col.type"></th><th data-i18n="col.severity"></th><th data-i18n="col.status"></th><th>✓</th><th data-i18n="col.photos"></th>
+            <th data-i18n="col.type"></th><th data-i18n="col.severity"></th><th data-i18n="col.status"></th><th data-qc data-i18n="q.measure"></th><th data-qc data-i18n="q.state"></th><th>✓</th><th data-i18n="col.photos"></th>
             <th data-i18n="col.date"></th><th data-i18n="col.by"></th><th data-i18n="col.note"></th><th data-i18n="dt.changed"></th>
           </tr></thead><tbody id="dtRows"></tbody></table></div>
         </section>

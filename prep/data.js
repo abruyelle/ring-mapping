@@ -7,7 +7,8 @@ import { prefs, t as tr } from '../js/i18n.js';
 import { defectRow, ringSpan, sortDefects } from '../js/report.js';
 import { compressImage } from '../js/photos.js';
 import { RingMap } from './map.js';
-import { FIELDS, Inset3D, VIEWS, chartsHtml, chipsHtml, clockText, drawOverview, listsHtml, loadViews, saveViews, valueOfDefect } from './expert.js';
+import { FIELDS, Inset3D, VIEWS, chartsHtml, chipsHtml, clockText, drawOverview, listsHtml, loadViews, saveViews, setQcTunnel, valueOfDefect } from './expert.js';
+import { bindQcForm, holdBlocks, qcFormHtml, qcOn } from '../js/qc.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -97,7 +98,7 @@ export class DataTab {
   constructor(app) {
     this.app = app;
     // Champs des listes (stat, g, type, ver, by) : plusieurs valeurs possibles, vide = tout.
-    this.F = { tunnel: '', type: [], stat: [], g: [], ver: [], by: [], from: '', to: '', r1: '', r2: '', q: '', dup: false };
+    this.F = { tunnel: '', type: [], stat: [], g: [], ver: [], by: [], qc: [], from: '', to: '', r1: '', r2: '', q: '', dup: false };
     this.sel = null;
     this.checked = new Set();
     this.moving = null;
@@ -198,6 +199,8 @@ export class DataTab {
   filtered(skip = null, known = null) {
     const F = this.F;
     const T = this.T;
+    setQcTunnel(T);
+    if (!qcOn(T)) F.qc = [];
     const dup = known ?? duplicates(T.defects);
     this.dup = dup;
     const q = F.q.trim().toLowerCase();
@@ -253,16 +256,19 @@ export class DataTab {
     if (this.views.charts) $('xpCharts').innerHTML = chartsHtml(list, F);
     if (this.views.overview) this.overview();
     if (this.views.v3d) this.show3D();
+    const qc = qcOn(T);
     $('dtRows').innerHTML = list.map((f) => {
       const r = defectRow(f, T);
+      const qcCells = qc ? `<td>${esc(r.measure)}</td><td>${r.qc ? `<span class="qc-badge ${r.qcLevel}" title="${esc(r.due)}">${esc(r.qc)}</span>` : ''}</td>` : '';
       const on = f.id === this.sel ? ' class="on"' : '';
       return `<tr data-id="${esc(f.id)}"${on}><td><input type="checkbox" data-chk="${esc(f.id)}"${this.checked.has(f.id) ? ' checked' : ''} aria-label="${esc(tr('dt.check'))}"></td>
         <td>${r.rings}</td><td>${esc(r.station)}</td><td>${esc(r.segment)}</td><td>${r.position}</td>
         <td><i class="dot" style="background:var(--${f.type})"></i>${esc(r.type)}${this.dup.has(f.id) ? ` <span class="pp-badge warn">${tr('dt.dup')}</span>` : ''}</td>
-        <td><span class="pill g${esc(f.g)}">${esc(r.severity)}</span></td><td>${esc(r.status)}</td>
+        <td><span class="pill g${esc(f.g)}">${esc(r.severity)}</span></td><td>${esc(r.status)}</td>${qcCells}
         <td>${f.verified ? `<span class="pp-badge ok" title="${esc(`${f.verified.by || ''} ${when(f.verified.at)}`)}">✓</span>` : ''}</td>
         <td>${r.photos || ''}</td><td>${esc(r.date)}</td><td>${esc(r.by)}</td><td class="pp-note">${esc(r.note)}</td><td class="small empty">${esc(when(f.updatedAt))}</td></tr>`;
-    }).join('') || `<tr><td colspan="14" class="empty">${tr('dt.none')}</td></tr>`;
+    }).join('') || `<tr><td colspan="${qc ? 16 : 14}" class="empty">${tr('dt.none')}</td></tr>`;
+    document.querySelectorAll('#data th[data-qc]').forEach((th) => (th.hidden = !qc));
     $('dtBulk').hidden = !this.checked.size;
     $('dtBulkN').textContent = tr('dt.checked', { n: this.checked.size });
     this.detail();
@@ -302,6 +308,7 @@ export class DataTab {
       <div class="row2"><label class="f">${tr('d.date')} <input id="xD" type="date" value="${esc(f.date)}"></label>
       <label class="f">${tr('d.by')} <input id="xB" value="${esc(f.by)}"></label></div>
       <label class="f">${tr('col.note')} <textarea id="xN" rows="2">${esc(f.note)}</textarea></label>
+      ${qcFormHtml(f, T, 'x', esc, true)}
       <h3>${tr('dt.photos')}</h3>
       <div class="thumbs pp-thumbs" id="xThumbs"></div>
       <div class="row2"><select id="xStage" aria-label="${esc(tr('dt.stage'))}">${STAGES.map((s) => `<option value="${s}">${tr('dt.stage.' + s)}</option>`).join('')}</select>
@@ -324,6 +331,7 @@ export class DataTab {
     change('xD', (v) => (f.date = v));
     change('xB', (v) => (f.by = v));
     change('xN', (v) => (f.note = v));
+    bindQcForm(f, 'x', { $, save: () => this.save(f), author: () => this.app.author(), say: (m) => this.app.say(m) });
     $('xV').onchange = async (e) => {
       if (e.target.checked) f.verified = { by: this.app.author(), at: new Date().toISOString() };
       else delete f.verified;
@@ -345,10 +353,16 @@ export class DataTab {
   }
 
   // Changement de statut : une etape s'ajoute au suivi des reparations.
+  // Point d'arret EOR (option du projet) : refuse tant que le visa manque. Retourne false si refuse.
   setStat(f, stat, note, date = today()) {
-    if (stat === f.stat && !note) return;
+    if (stat === f.stat && !note) return true;
+    if (stat !== f.stat && holdBlocks(f, this.T, stat)) {
+      this.app.say(tr('q.hold'));
+      return false;
+    }
     f.history = [...(f.history ?? []), { date, stat, by: this.app.author(), note, at: new Date().toISOString() }];
     f.stat = stat;
+    return true;
   }
 
   async thumbs(f) {
@@ -463,7 +477,7 @@ export class DataTab {
       this.refresh();
     };
     $('dtReset').onclick = () => {
-      Object.assign(F, { type: [], stat: [], g: [], ver: [], by: [], from: '', to: '', r1: '', r2: '', q: '', dup: false });
+      Object.assign(F, { type: [], stat: [], g: [], ver: [], by: [], qc: [], from: '', to: '', r1: '', r2: '', q: '', dup: false });
       this.syncInputs();
       this.refresh();
     };
@@ -568,7 +582,7 @@ export class DataTab {
     $('dtBulkStat').onchange = async (e) => {
       if (!e.target.value) return;
       for (const f of picked()) {
-        this.setStat(f, e.target.value, '');
+        if (!this.setStat(f, e.target.value, '')) continue;
         f.updatedAt = new Date().toISOString();
         await store.saveDefect(f);
       }

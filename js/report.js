@@ -4,6 +4,7 @@ import { TYPES } from './config.js';
 import { LIGHT, drawStrip } from './draw.js';
 import { lenNumber, lenText, t as tr, unitName } from './i18n.js';
 import { store } from './store.js';
+import { dueText, measureText, qcCheck, qcOn } from './qc.js';
 
 const RINGS_PER_STRIP = 100;
 const STRIP_W = 1800;
@@ -20,6 +21,7 @@ export function defectRow(f, t) {
   const ring = t.rings.get(a);
   const p = f.pts[0];
   const ft = f.type === 'crack' ? crackLength(f.pts, t.layout, t.geo.circ) : null;
+  const q = qcCheck(f, t);
   return {
     id: f.id.slice(0, 8),
     rings: a === b ? String(a) : a + '–' + b,
@@ -36,6 +38,13 @@ export function defectRow(f, t) {
     date: f.date,
     by: f.by,
     note: f.note,
+    // Controle des reparations (option du projet) : vides quand il est desactive.
+    measure: qcOn(t) ? measureText(f) : '',
+    qcLevel: q.level,
+    qc: q.level === 'none' ? '' : tr('q.l.' + q.level),
+    due: dueText(q),
+    eor: f.eor ? [f.eor.by, (f.eor.at || '').slice(0, 10)].filter(Boolean).join(' ') : '',
+    ncr: f.ncr ? f.ncr.ref || '✓' : '',
   };
 }
 
@@ -83,9 +92,10 @@ export async function buildReport(root, t, author) {
   }
   if (!built) html += `<p>${tr('r.none')}</p>`;
   const rows = sortDefects(t.defects).map((f) => defectRow(f, t));
+  const qc = qcOn(t);
   if (rows.length) {
-    html += `<table class="r-table"><thead><tr><th>${tr('col.ring')}</th><th>${tr('col.station')}</th><th>${tr('col.tunnelCh')}</th><th>${tr('r.seg')}</th><th>${tr('r.pos')}</th><th>${tr('col.type')}</th><th>${tr('col.severity')}</th><th>${tr('col.length')}</th><th>${tr('col.status')}</th><th>${tr('col.date')}</th><th>${tr('col.by')}</th><th>${tr('col.note')}</th></tr></thead><tbody>`
-      + rows.map((r) => `<tr><td>${r.rings}</td><td>${esc(r.station)}</td><td>${esc(r.tunnelCh)}</td><td>${esc(r.segment)}</td><td>${r.position}</td><td>${esc(r.type)}</td><td>${esc(r.severity)}</td><td>${r.lengthText ?? ''}</td><td>${esc(r.status)}</td><td>${esc(r.date)}</td><td>${esc(r.by)}</td><td>${esc(r.note)}</td></tr>`).join('')
+    html += `<table class="r-table"><thead><tr><th>${tr('col.ring')}</th><th>${tr('col.station')}</th><th>${tr('col.tunnelCh')}</th><th>${tr('r.seg')}</th><th>${tr('r.pos')}</th><th>${tr('col.type')}</th><th>${tr('col.severity')}</th><th>${tr('col.length')}</th>${qc ? `<th>${tr('q.measure')}</th><th>${tr('q.state')}</th>` : ''}<th>${tr('col.status')}</th><th>${tr('col.date')}</th><th>${tr('col.by')}</th><th>${tr('col.note')}</th></tr></thead><tbody>`
+      + rows.map((r) => `<tr><td>${r.rings}</td><td>${esc(r.station)}</td><td>${esc(r.tunnelCh)}</td><td>${esc(r.segment)}</td><td>${r.position}</td><td>${esc(r.type)}</td><td>${esc(r.severity)}</td><td>${r.lengthText ?? ''}</td>${qc ? `<td>${esc(r.measure)}</td><td>${esc([r.qc, r.due].filter(Boolean).join(' · '))}</td>` : ''}<td>${esc(r.status)}</td><td>${esc(r.date)}</td><td>${esc(r.by)}</td><td>${esc(r.note)}</td></tr>`).join('')
       + '</tbody></table>';
   }
   let cards = '';
@@ -110,6 +120,7 @@ export function exportExcel(t) {
       [tr('x.id')]: r.id, [tr('x.tunnel')]: t.name, [tr('col.ring')]: r.rings, [tr('col.station')]: r.station, [tr('col.tunnelCh')]: r.tunnelCh,
       [tr('col.segment')]: r.segment, [tr('col.position')]: r.position, [tr('col.type')]: r.type,
       [tr('col.severity')]: r.severity, [tr('col.length') + u]: r.length, [tr('col.status')]: r.status,
+      ...(qcOn(t) ? { [tr('q.measure')]: r.measure, [tr('q.state')]: r.qc, [tr('q.due')]: r.due, [tr('q.eor')]: r.eor, [tr('q.ncrRef')]: r.ncr } : {}),
       [tr('col.photos')]: r.photos,
       [tr('col.date')]: r.date, [tr('col.by')]: r.by, [tr('col.note')]: r.note,
     };
