@@ -100,92 +100,136 @@
     </section>
   </div>
 
-  <!-- Donnees : verification, corrections, saisie, suivi des reparations -->
-  <div id="data" hidden>
-    <section class="panel pp-filters">
-      <label class="f"><span data-i18n="dt.tunnel"></span><select id="dtTunnel"></select></label>
-      <label class="f"><span data-i18n="col.type"></span><select id="dtType"></select></label>
-      <label class="f"><span data-i18n="col.status"></span><select id="dtStat"></select></label>
-      <label class="f"><span data-i18n="col.severity"></span><select id="dtSev"></select></label>
-      <label class="f"><span data-i18n="dt.verified"></span><select id="dtVer"></select></label>
-      <label class="f"><span data-i18n="col.by"></span><select id="dtBy"></select></label>
-      <label class="f"><span data-i18n="dt.from"></span><input id="dtFrom" type="date"></label>
-      <label class="f"><span data-i18n="dt.to"></span><input id="dtTo" type="date"></label>
-      <label class="f pp-num"><span data-i18n="dt.r1"></span><input id="dtR1" type="number" min="1"></label>
-      <label class="f pp-num"><span data-i18n="dt.r2"></span><input id="dtR2" type="number" min="1"></label>
-      <label class="f pp-q"><span data-i18n="dt.search"></span><input id="dtQ" type="search"></label>
-      <label class="pp-check"><input id="dtDup" type="checkbox"> <span data-i18n="dt.dupOnly"></span></label>
-      <button class="btn" id="dtReset" type="button" data-i18n="dt.reset"></button>
-      <p class="empty small pp-count" id="dtCount"></p>
-    </section>
+  <!-- Donnees, vue experte : listes liees, vue d'ensemble, carte, 3D, graphiques, tableau, fiche, saisie.
+       Chaque zone [data-view] s'ouvre et se ferme (menu Vues, croix des en-tetes). -->
+  <div id="data" class="xp" hidden>
+    <div class="panel xp-bar">
+      <select id="dtTunnel" data-i18n-aria="dt.tunnel"></select>
+      <span class="xp-lab" data-i18n="xp.sel"></span>
+      <div class="xp-chips" id="xpChips"></div>
+      <b class="xp-seln" id="xpSelN"></b>
+      <span class="xp-gap"></span>
+      <form class="go" id="dtGo"><span data-i18n="dt.go"></span><input id="dtGoN" type="number" min="1"></form>
+      <button class="btn mini" id="dtReset" type="button" data-i18n="dt.reset"></button>
+      <details class="xp-views" id="xpViews">
+        <summary class="btn mini" data-i18n="xp.views"></summary>
+        <div class="xp-menu" id="xpViewList"></div>
+      </details>
+    </div>
 
-    <section class="panel">
-      <div class="tablehead pp-maphead">
-        <h2 data-i18n="dt.map"></h2>
-        <div class="tools" id="dtTools">
-          <button class="btn mini" type="button" data-tool="view" aria-pressed="true" data-i18n="tool.view"></button>
-          <button class="btn mini" type="button" data-tool="crack" data-i18n="tool.crack"></button>
-          <button class="btn mini" type="button" data-tool="leak" data-i18n="tool.leak"></button>
-          <button class="btn mini" type="button" data-tool="spall" data-i18n="tool.spall"></button>
-          <button class="btn mini" type="button" data-tool="lip" data-i18n="tool.lip"></button>
-          <button class="btn mini" type="button" data-tool="zone" data-i18n="tool.zone"></button>
-          <button class="btn mini" type="button" data-tool="other" data-i18n="tool.other"></button>
-        </div>
-        <label class="zoom"><span data-i18n="dt.zoom"></span><input id="dtZoom" type="range" min="1" max="14" step="0.5" value="4"></label>
-        <form class="go" id="dtGo"><span data-i18n="dt.go"></span><input id="dtGoN" type="number" min="1"></form>
-      </div>
-      <div class="scroller pp-map" id="dtScroller"></div>
-      <p class="legend" data-i18n="dt.mapHelp"></p>
-    </section>
+    <div class="xp-body">
+      <aside class="panel xp-side" data-view="filters">
+        <div class="xp-ph"><h2 data-i18n="dt.filters"></h2><button class="xp-x" type="button" data-close="filters" data-i18n-aria="xp.close">×</button></div>
+        <div id="xpLists"></div>
+        <section class="xp-more">
+          <h3 data-i18n="xp.more"></h3>
+          <div class="row2"><label class="f"><span data-i18n="dt.r1"></span><input id="dtR1" type="number" min="1"></label>
+          <label class="f"><span data-i18n="dt.r2"></span><input id="dtR2" type="number" min="1"></label></div>
+          <div class="row2"><label class="f"><span data-i18n="dt.from"></span><input id="dtFrom" type="date"></label>
+          <label class="f"><span data-i18n="dt.to"></span><input id="dtTo" type="date"></label></div>
+          <label class="f"><span data-i18n="dt.search"></span><input id="dtQ" type="search"></label>
+          <label class="pp-check"><input id="dtDup" type="checkbox"> <span data-i18n="dt.dupOnly"></span></label>
+        </section>
+      </aside>
 
-    <div class="pp-split">
-      <section class="panel">
-        <div class="tablehead">
-          <h2 data-i18n="dt.table"></h2>
-          <div class="switch pp-bulk" id="dtBulk" hidden>
-            <span class="empty small" id="dtBulkN"></span>
-            <button class="btn mini" id="dtBulkVer" type="button" data-i18n="dt.bulkVer"></button>
-            <select id="dtBulkStat" data-i18n-aria="dt.bulkStat"></select>
-            <button class="btn mini danger" id="dtBulkDel" type="button" data-i18n="dt.bulkDel"></button>
+      <div class="xp-main">
+        <section class="panel xp-ov" data-view="overview">
+          <div class="xp-ph"><h2 data-i18n="xp.v.overview"></h2><span class="empty small" data-i18n="xp.ovHelp"></span><button class="xp-x" type="button" data-close="overview" data-i18n-aria="xp.close">×</button></div>
+          <canvas id="xpOverview" class="xp-ovc"></canvas>
+        </section>
+
+        <section class="panel" data-view="map">
+          <div class="xp-ph pp-maphead">
+            <h2 data-i18n="dt.map"></h2>
+            <div class="tools" id="dtTools">
+              <button class="btn mini" type="button" data-tool="view" aria-pressed="true" data-i18n="tool.view"></button>
+              <button class="btn mini" type="button" data-tool="crack" data-i18n="tool.crack"></button>
+              <button class="btn mini" type="button" data-tool="leak" data-i18n="tool.leak"></button>
+              <button class="btn mini" type="button" data-tool="spall" data-i18n="tool.spall"></button>
+              <button class="btn mini" type="button" data-tool="lip" data-i18n="tool.lip"></button>
+              <button class="btn mini" type="button" data-tool="zone" data-i18n="tool.zone"></button>
+              <button class="btn mini" type="button" data-tool="other" data-i18n="tool.other"></button>
+            </div>
+            <label class="zoom"><span data-i18n="dt.zoom"></span><input id="dtZoom" type="range" min="1" max="14" step="0.5" value="4"></label>
+            <button class="xp-x" type="button" data-close="map" data-i18n-aria="xp.close">×</button>
           </div>
+          <div class="scroller pp-map" id="dtScroller"></div>
+          <p class="legend" data-i18n="xp.mapHelp"></p>
+        </section>
+
+        <div class="xp-row">
+          <section class="panel xp-3d" data-view="v3d">
+            <div class="xp-ph"><h2 data-i18n="xp.v.v3d"></h2><span class="empty small xp-mono" id="xp3dRing"></span>
+              <div class="switch" id="xp3dModes"><button class="btn mini" type="button" data-m3d="inside" aria-pressed="true" data-i18n="xp.inside"></button><button class="btn mini" type="button" data-m3d="model" aria-pressed="false" data-i18n="xp.model"></button></div>
+              <button class="xp-x" type="button" data-close="v3d" data-i18n-aria="xp.close">×</button></div>
+            <div class="xp-3dbox"><canvas id="xp3d"></canvas><p class="empty small" id="xp3dMsg" hidden></p></div>
+            <p class="legend" data-i18n="xp.help3d"></p>
+          </section>
+          <section class="panel xp-ch" data-view="charts">
+            <div class="xp-ph"><h2 data-i18n="xp.v.charts"></h2><span class="empty small" data-i18n="xp.chHelp"></span><button class="xp-x" type="button" data-close="charts" data-i18n-aria="xp.close">×</button></div>
+            <div class="xp-charts" id="xpCharts"></div>
+          </section>
         </div>
-        <div class="tablewrap pp-tall"><table class="pp-dtable"><thead><tr>
-          <th><input id="dtAll" type="checkbox" data-i18n-aria="dt.check"></th><th data-i18n="col.ring"></th><th data-i18n="col.station"></th><th data-i18n="r.seg"></th><th data-i18n="r.pos"></th>
-          <th data-i18n="col.type"></th><th data-i18n="col.severity"></th><th data-i18n="col.status"></th><th>✓</th><th data-i18n="col.photos"></th>
-          <th data-i18n="col.date"></th><th data-i18n="col.by"></th><th data-i18n="col.note"></th><th data-i18n="dt.changed"></th>
-        </tr></thead><tbody id="dtRows"></tbody></table></div>
-      </section>
-      <aside class="panel box pp-detail" id="dtDetail"></aside>
+
+        <section class="panel" data-view="table">
+          <div class="xp-ph">
+            <h2 data-i18n="dt.table"></h2>
+            <p class="empty small pp-count" id="dtCount"></p>
+            <div class="switch pp-bulk" id="dtBulk" hidden>
+              <span class="empty small" id="dtBulkN"></span>
+              <button class="btn mini" id="dtBulkVer" type="button" data-i18n="dt.bulkVer"></button>
+              <select id="dtBulkStat" data-i18n-aria="dt.bulkStat"></select>
+              <button class="btn mini danger" id="dtBulkDel" type="button" data-i18n="dt.bulkDel"></button>
+            </div>
+            <button class="xp-x" type="button" data-close="table" data-i18n-aria="xp.close">×</button>
+          </div>
+          <div class="tablewrap pp-tall"><table class="pp-dtable"><thead><tr>
+            <th><input id="dtAll" type="checkbox" data-i18n-aria="dt.check"></th><th data-i18n="col.ring"></th><th data-i18n="col.station"></th><th data-i18n="r.seg"></th><th data-i18n="r.pos"></th>
+            <th data-i18n="col.type"></th><th data-i18n="col.severity"></th><th data-i18n="col.status"></th><th>✓</th><th data-i18n="col.photos"></th>
+            <th data-i18n="col.date"></th><th data-i18n="col.by"></th><th data-i18n="col.note"></th><th data-i18n="dt.changed"></th>
+          </tr></thead><tbody id="dtRows"></tbody></table></div>
+        </section>
+
+        <section class="panel" data-view="entry">
+          <div class="xp-ph"><h2 data-i18n="xp.v.entry"></h2><button class="xp-x" type="button" data-close="entry" data-i18n-aria="xp.close">×</button></div>
+          <div class="pp-cols">
+            <form class="box" id="dtNew">
+              <h3 data-i18n="dt.entry"></h3>
+              <p class="empty small" data-i18n="dt.entryHelp"></p>
+              <div class="pp-grid">
+                <label class="f"><span data-i18n="col.type"></span><select id="nT"></select></label>
+                <label class="f"><span data-i18n="dt.n1"></span><input id="nN1" type="number" min="1" required></label>
+                <label class="f"><span data-i18n="dt.p1"></span><input id="nP1" required placeholder="3h30"></label>
+                <span id="nEnd" class="pp-sub">
+                  <label class="f"><span data-i18n="dt.n2"></span><input id="nN2" type="number" min="1"></label>
+                  <label class="f"><span data-i18n="dt.p2"></span><input id="nP2" placeholder="4h"></label>
+                </span>
+                <label class="f"><span data-i18n="col.severity"></span><select id="nG"></select></label>
+                <label class="f"><span data-i18n="col.status"></span><select id="nS"></select></label>
+                <label class="f"><span data-i18n="d.date"></span><input id="nD" type="date"></label>
+                <label class="f"><span data-i18n="d.by"></span><input id="nB"></label>
+              </div>
+              <label class="f"><span data-i18n="col.note"></span><input id="nNote"></label>
+              <div><button class="btn primary" type="submit" data-i18n="dt.add"></button></div>
+            </form>
+            <section class="box">
+              <h3 data-i18n="dt.paste"></h3>
+              <p class="empty small" data-i18n="dt.pasteHelp"></p>
+              <textarea id="dtPaste" rows="6" class="pp-paste" spellcheck="false" data-i18n-aria="dt.paste"></textarea>
+              <p class="empty small" id="dtPasteInfo"></p>
+              <div><button class="btn primary" id="dtPasteGo" type="button" disabled data-i18n="dt.pasteGo"></button></div>
+            </section>
+          </div>
+        </section>
+      </div>
+
+      <aside class="panel xp-detail" data-view="detail">
+        <div class="xp-ph"><h2 data-i18n="dt.detail"></h2><button class="xp-x" type="button" data-close="detail" data-i18n-aria="xp.close">×</button></div>
+        <div class="box pp-detail" id="dtDetail"></div>
+      </aside>
     </div>
 
-    <div class="pp-cols">
-      <form class="panel box" id="dtNew">
-        <h2 data-i18n="dt.entry"></h2>
-        <p class="empty small" data-i18n="dt.entryHelp"></p>
-        <div class="pp-grid">
-          <label class="f"><span data-i18n="col.type"></span><select id="nT"></select></label>
-          <label class="f"><span data-i18n="dt.n1"></span><input id="nN1" type="number" min="1" required></label>
-          <label class="f"><span data-i18n="dt.p1"></span><input id="nP1" required placeholder="3h30"></label>
-          <span id="nEnd" class="pp-sub">
-            <label class="f"><span data-i18n="dt.n2"></span><input id="nN2" type="number" min="1"></label>
-            <label class="f"><span data-i18n="dt.p2"></span><input id="nP2" placeholder="4h"></label>
-          </span>
-          <label class="f"><span data-i18n="col.severity"></span><select id="nG"></select></label>
-          <label class="f"><span data-i18n="col.status"></span><select id="nS"></select></label>
-          <label class="f"><span data-i18n="d.date"></span><input id="nD" type="date"></label>
-          <label class="f"><span data-i18n="d.by"></span><input id="nB"></label>
-        </div>
-        <label class="f"><span data-i18n="col.note"></span><input id="nNote"></label>
-        <div><button class="btn primary" type="submit" data-i18n="dt.add"></button></div>
-      </form>
-      <section class="panel box">
-        <h2 data-i18n="dt.paste"></h2>
-        <p class="empty small" data-i18n="dt.pasteHelp"></p>
-        <textarea id="dtPaste" rows="6" class="pp-paste" spellcheck="false" data-i18n-aria="dt.paste"></textarea>
-        <p class="empty small" id="dtPasteInfo"></p>
-        <div><button class="btn primary" id="dtPasteGo" type="button" disabled data-i18n="dt.pasteGo"></button></div>
-      </section>
-    </div>
+    <footer class="xp-status"><span id="xpCursor"></span><span class="xp-gap"></span><span data-i18n="xp.statusHelp"></span></footer>
   </div>
 
   <!-- Rapports : en-tete, type, filtres, contenu, apercu -->

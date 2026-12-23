@@ -227,6 +227,7 @@ try {
   await pc.check('#dtDup');
   assert.equal(await rows(), 2);
   await pc.uncheck('#dtDup');
+  await pc.locator('#dtScroller').scrollIntoViewIfNeeded();
   const mapBox = await pc.locator('#dtScroller canvas').boundingBox();
   await pc.click('#dtTools [data-tool="lip"]');
   await pc.mouse.click(mapBox.x + mapBox.width * 0.6, mapBox.y + 200);
@@ -235,8 +236,10 @@ try {
   await pc.screenshot({ path: join(out, 'p4-donnees.png'), fullPage: true });
 
   // Le defaut recu du terrain : verifie, en reparation, puis clos avec une photo apres reparation.
-  await pc.selectOption('#dtType', 'leak');
+  await pc.click('#xpLists [data-f="type"][data-v="leak"]');
   assert.equal(await rows(), 1);
+  assert.match(await pc.textContent('#xpChips'), /Type.*Infiltration/);
+  assert.equal(await pc.getAttribute('#xpLists [data-f="type"][data-v="leak"]', 'aria-pressed'), 'true');
   await pc.click('#dtRows tr[data-id]');
   await pc.waitForSelector('#xV');
   await pc.check('#xV');
@@ -253,7 +256,7 @@ try {
   await pc.waitForFunction(() => document.querySelectorAll('#xThumbs img').length === 2);
   assert.match(await pc.textContent('#xThumbs'), /Après réparation/);
   await pc.click('#dtReset');
-  await pc.selectOption('#dtVer', 'ok');
+  await pc.click('#xpLists [data-f="ver"][data-v="ok"]');
   assert.equal(await rows(), 1);
   await pc.click('#dtReset');
   assert.equal(await rows(), 5);
@@ -263,12 +266,54 @@ try {
   await pc.click('#dtBulkVer');
   await pc.waitForFunction(() => /0 à vérifier/.test(document.querySelector('#dtCount').textContent));
   await pc.uncheck('#dtAll');
-  await pc.selectOption('#dtType', 'lip');
+  await pc.click('#xpLists [data-f="type"][data-v="lip"]');
   await pc.check('#dtRows [data-chk]');
   await pc.click('#dtBulkDel');
   await pc.waitForFunction(() => document.querySelectorAll('#dtRows tr[data-id]').length === 0);
   await pc.click('#dtReset');
   assert.equal(await rows(), 4);
+
+  // Vue experte : graphiques et listes lies, selection d'anneaux en glissant, barre d'etat, zones a ouvrir ou fermer.
+  assert.equal(await pc.locator('#xpCharts .xp-chart').count(), 4);
+  await pc.click('#xpCharts [data-f="type"][data-v="crack"]');
+  assert.equal(await rows(), 1);
+  assert.equal(await pc.getAttribute('#xpLists [data-f="type"][data-v="crack"]', 'aria-pressed'), 'true');
+  await pc.click('#xpChips [data-chip="type"]');
+  assert.equal(await rows(), 4);
+  assert.ok(await pc.locator('#xpLists .xp-item.off').count() >= 1, 'valeurs exclues en gris');
+  await pc.locator('#dtScroller').scrollIntoViewIfNeeded();
+  const mb = await pc.locator('#dtScroller canvas').boundingBox();
+  await pc.mouse.move(mb.x + mb.width * 0.5, mb.y + 150);
+  await pc.waitForFunction(() => /Anneau \d+ · \d+h\d\d · segment/.test(document.querySelector('#xpCursor').textContent));
+  await pc.mouse.down();
+  await pc.mouse.move(mb.x + mb.width * 0.7, mb.y + 150, { steps: 6 });
+  await pc.mouse.up();
+  await pc.waitForFunction(() => /Anneaux/.test(document.querySelector('#xpChips').textContent));
+  assert.ok(Number(await pc.inputValue('#dtR2')) > Number(await pc.inputValue('#dtR1')), 'anneaux choisis en glissant');
+  await pc.click('#dtReset');
+  assert.equal(await rows(), 4);
+  assert.ok((await pc.locator('#xpOverview').boundingBox()).width > 200);
+  await pc.waitForFunction(() => /anneau \d+/.test(document.querySelector('#xp3dRing').textContent));
+  await pc.click('#xp3dModes [data-m3d="model"]');
+  await pc.click('[data-close="charts"]');
+  assert.ok(await pc.locator('[data-view="charts"]').isHidden());
+  await pc.click('#xpViews summary');
+  assert.equal(await pc.isChecked('#xpViewList input[data-v="charts"]'), false);
+  await pc.uncheck('#xpViewList input[data-v="filters"]');
+  assert.ok(await pc.locator('[data-view="filters"]').isHidden());
+  await pc.screenshot({ path: join(out, 'p4-vues-reduites.png'), fullPage: true });
+  await pc.reload();
+  await pc.evaluate(() => { window.print = () => {}; });
+  await pc.click('#ppTabs [data-tab="data"]');
+  await pc.waitForFunction(() => document.querySelectorAll('#dtRows tr[data-id]').length === 4);
+  assert.ok(await pc.locator('[data-view="charts"]').isHidden(), 'disposition gardee');
+  await pc.click('#xpViews summary');
+  await pc.click('#xpViewList [data-all="on"]');
+  assert.ok(await pc.locator('[data-view="charts"]').isVisible());
+  assert.ok(await pc.locator('[data-view="filters"]').isVisible());
+  await pc.click('#dtRows tr[data-id]');
+  await pc.waitForTimeout(400);
+  await pc.screenshot({ path: join(out, 'p4-vue-experte.png'), fullPage: true });
 
   // Les corrections repartent avec le paquet suivant.
   await pc.click('#ppTabs [data-tab="board"]');

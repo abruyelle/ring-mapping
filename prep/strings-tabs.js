@@ -40,6 +40,17 @@ export const FR = {
   'rp.ch.clockSub': 'vue vers l’avancement', 'rp.ch.range': 'Par tranche d’anneaux', 'rp.ch.rangeSub': 'tranches de {n}, premier anneau indiqué',
   'rp.ch.week': 'Nouveaux défauts par semaine', 'rp.ch.weekSub': 'date du lundi', 'rp.ch.ringsDay': 'Anneaux posés par jour',
   'rp.total': 'Anneaux prévus', 'rp.verifiedBy': 'Vérifié par', 'rp.closedOn': 'Clos le', 'rp.x.synth': 'Synthèse', 'rp.x.file': '{p} rapport détaillé {d}.xlsx',
+  'xp.sel': 'Sélection', 'xp.views': 'Vues ▾', 'xp.close': 'Fermer cette vue', 'xp.more': 'Autres filtres', 'xp.none': 'aucun filtre : tout le tunnel',
+  'xp.selN': '{n} / {t} défauts', 'xp.remove': 'Retirer ce filtre', 'xp.clear': 'effacer', 'xp.rings': 'Anneaux', 'xp.dates': 'Constaté', 'xp.text': 'Texte',
+  'xp.f.stat': 'Statut', 'xp.f.g': 'Gravité', 'xp.f.type': 'Type', 'xp.f.ver': 'Vérification', 'xp.f.by': 'Auteur',
+  'xp.v.filters': 'Filtres', 'xp.v.overview': 'Vue d’ensemble', 'xp.v.map': 'Carte développée', 'xp.v.v3d': 'Vue 3D', 'xp.v.charts': 'Graphiques',
+  'xp.v.table': 'Tableau des défauts', 'xp.v.detail': 'Fiche du défaut', 'xp.v.entry': 'Saisie (formulaire, Excel)',
+  'xp.allOn': 'Tout afficher', 'xp.minimal': 'Carte et tableau seuls',
+  'xp.ovHelp': 'densité des défauts sur tout le tunnel · bleu : sélection · cadre noir : partie affichée · cliquer pour y aller',
+  'xp.mapHelp': 'Consulter : cliquer un défaut, glisser sur les anneaux pour les sélectionner · Molette : défiler · Ctrl + molette : zoom · autre outil : cliquer (point) ou glisser (fissure, zone).',
+  'xp.inside': 'Intérieur', 'xp.model': 'Anneau', 'xp.help3d': 'Glisser : regarder autour · molette : zoom · suit le défaut choisi ou le centre de la carte.',
+  'xp.ring3d': 'anneau {n}', 'xp.chHelp': 'cliquer une barre pour filtrer', 'xp.clock': 'Position horaire', 'xp.trend': 'Nouveaux défauts par semaine',
+  'xp.cursor': 'Anneau {n} · {p} · segment {s} · PK client {c} · ch. tunnel {t}', 'xp.statusHelp': 'Vues ▾ pour ouvrir ou fermer les zones de l’écran',
 };
 
 export const EN = {
@@ -81,4 +92,15 @@ export const EN = {
   'rp.ch.clockSub': 'looking forward', 'rp.ch.range': 'By ring range', 'rp.ch.rangeSub': 'ranges of {n}, first ring shown',
   'rp.ch.week': 'New defects per week', 'rp.ch.weekSub': 'Monday date', 'rp.ch.ringsDay': 'Rings built per day',
   'rp.total': 'Planned rings', 'rp.verifiedBy': 'Checked by', 'rp.closedOn': 'Closed on', 'rp.x.synth': 'Summary', 'rp.x.file': '{p} detailed report {d}.xlsx',
+  'xp.sel': 'Selection', 'xp.views': 'Views ▾', 'xp.close': 'Close this view', 'xp.more': 'More filters', 'xp.none': 'no filter: whole tunnel',
+  'xp.selN': '{n} / {t} defects', 'xp.remove': 'Remove this filter', 'xp.clear': 'clear', 'xp.rings': 'Rings', 'xp.dates': 'Found', 'xp.text': 'Text',
+  'xp.f.stat': 'Status', 'xp.f.g': 'Severity', 'xp.f.type': 'Type', 'xp.f.ver': 'Check', 'xp.f.by': 'Author',
+  'xp.v.filters': 'Filters', 'xp.v.overview': 'Overview', 'xp.v.map': 'Developed map', 'xp.v.v3d': '3D view', 'xp.v.charts': 'Charts',
+  'xp.v.table': 'Defect table', 'xp.v.detail': 'Defect record', 'xp.v.entry': 'Entry (form, Excel)',
+  'xp.allOn': 'Show all', 'xp.minimal': 'Map and table only',
+  'xp.ovHelp': 'defect density along the whole tunnel · blue: selection · black frame: shown part · click to go there',
+  'xp.mapHelp': 'View: click a defect, drag across rings to select them · Wheel: scroll · Ctrl + wheel: zoom · other tool: click (point) or drag (crack, zone).',
+  'xp.inside': 'Inside', 'xp.model': 'Ring', 'xp.help3d': 'Drag: look around · wheel: zoom · follows the chosen defect or the map centre.',
+  'xp.ring3d': 'ring {n}', 'xp.chHelp': 'click a bar to filter', 'xp.clock': 'Clock position', 'xp.trend': 'New defects per week',
+  'xp.cursor': 'Ring {n} · {p} · segment {s} · client CH {c} · tunnel CH {t}', 'xp.statusHelp': 'Views ▾ to open or close parts of the screen',
 };

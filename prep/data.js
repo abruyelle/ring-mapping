@@ -7,6 +7,7 @@ import { prefs, t as tr } from '../js/i18n.js';
 import { defectRow, ringSpan, sortDefects } from '../js/report.js';
 import { compressImage } from '../js/photos.js';
 import { RingMap } from './map.js';
+import { FIELDS, Inset3D, VIEWS, chartsHtml, chipsHtml, clockText, drawOverview, listsHtml, loadViews, saveViews, valueOfDefect } from './expert.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -95,15 +96,84 @@ export class DataTab {
   /** app : { project(), tunnels(), author(), say(msg), reload() } */
   constructor(app) {
     this.app = app;
-    this.F = { tunnel: '', type: '', stat: '', g: '', ver: '', by: '', from: '', to: '', r1: '', r2: '', q: '', dup: false };
+    // Champs des listes (stat, g, type, ver, by) : plusieurs valeurs possibles, vide = tout.
+    this.F = { tunnel: '', type: [], stat: [], g: [], ver: [], by: [], from: '', to: '', r1: '', r2: '', q: '', dup: false };
     this.sel = null;
     this.checked = new Set();
     this.moving = null;
+    this.views = loadViews();
     this.map = new RingMap($('dtScroller'), {
       pick: (f, n) => this.select(f?.id ?? null, !!f, n),
       place: (type, pts) => this.place(type, pts),
+      brush: (a, b) => this.setRings(a, b),
+      hover: (p) => this.status(p),
+      view: () => this.onView(),
     });
+    this.v3d = new Inset3D($('xp3d'), $('xp3dMsg'));
     this.bind();
+    this.applyViews();
+  }
+
+  // --- zones de l'ecran ------------------------------------------------------------
+  applyViews() {
+    for (const k of VIEWS) document.querySelectorAll(`#data [data-view="${k}"]`).forEach((el) => (el.hidden = !this.views[k]));
+    $('xpViewList').querySelectorAll('input[data-v]').forEach((i) => (i.checked = !!this.views[i.dataset.v]));
+    $('data').classList.toggle('xp-nofilters', !this.views.filters);
+    $('data').classList.toggle('xp-nodetail', !this.views.detail);
+    if (this.T && $('data').hidden === false) this.refresh();
+  }
+
+  setView(k, on) {
+    this.views[k] = on;
+    saveViews(this.views);
+    this.applyViews();
+  }
+
+  setRings(a, b) {
+    this.F.r1 = String(a);
+    this.F.r2 = String(b);
+    $('dtR1').value = this.F.r1;
+    $('dtR2').value = this.F.r2;
+    this.refresh();
+  }
+
+  // Position sous le pointeur, dans la barre d'etat et l'etiquette du reticule.
+  status(p) {
+    const T = this.T;
+    if (!T || !p) {
+      this.map.label = '';
+      $('xpCursor').textContent = '';
+      return;
+    }
+    const n = Math.floor(p.r);
+    const ring = T.rings.get(n);
+    const seg = ring ? T.geo.segAt(ring.key, p.d) : '–';
+    this.map.label = `${n} · ${clockText(p.d)} · ${seg}`;
+    $('xpCursor').textContent = tr('xp.cursor', { n, p: clockText(p.d), s: seg, c: T.clientCh(n), t: T.tunnelCh(n) });
+  }
+
+  // La carte a bouge : vue d'ensemble et 3D suivent (la 3D attend que le defilement s'arrete).
+  onView() {
+    if (this.views.overview) this.overview();
+    if (!this.views.v3d || this.T?.defects.some((f) => f.id === this.sel)) return;
+    clearTimeout(this.follow);
+    this.follow = setTimeout(() => this.show3D(), 180);
+  }
+
+  overview() {
+    const T = this.T;
+    if (!T || !this.list) return;
+    drawOverview($('xpOverview'), T, T.defects, this.list, this.map.visible(), this.map.band);
+  }
+
+  show3D() {
+    const T = this.T;
+    if (!T || !this.views.v3d || $('data').hidden) return;
+    const f = T.defects.find((x) => x.id === this.sel);
+    const v = this.map.visible();
+    const ring = f ? Math.floor(f.pts[0].r) : v ? Math.round((v[0] + v[1]) / 2) : 1;
+    $('xp3dRing').textContent = tr('xp.ring3d', { n: ring });
+    this.v3d.show({ T, list: this.list, ring, sel: this.sel, c: this.map.c });
   }
 
   get T() {
@@ -119,27 +189,50 @@ export class DataTab {
     $('dtTunnel').innerHTML = tunnels.map((t) => `<option value="${esc(t.id)}">${esc(t.tbm ? `${t.tbm} · ${t.name}` : t.name)}</option>`).join('');
     $('dtTunnel').value = this.F.tunnel;
     const T = this.T;
-    const authors = [...new Set(T.defects.map((f) => f.by).filter(Boolean))].sort();
-    $('dtBy').innerHTML = `<option value="">${tr('dt.allBy')}</option>` + authors.map((a) => `<option${a === this.F.by ? ' selected' : ''}>${esc(a)}</option>`).join('');
     $('dtR1').max = $('dtR2').max = T.total;
     $('nN1').max = $('nN2').max = T.total;
     this.refresh();
   }
 
-  filtered() {
+  // Defauts retenus par tous les filtres, sauf eventuellement un champ des listes (pour leurs comptes).
+  filtered(skip = null, known = null) {
     const F = this.F;
     const T = this.T;
-    const dup = duplicates(T.defects);
+    const dup = known ?? duplicates(T.defects);
     this.dup = dup;
     const q = F.q.trim().toLowerCase();
     return sortDefects(T.defects).filter((f) => {
       const [a, b] = ringSpan(f);
-      return (!F.type || f.type === F.type) && (!F.stat || f.stat === F.stat) && (!F.g || f.g === Number(F.g))
-        && (!F.ver || (F.ver === 'ok') === !!f.verified) && (!F.by || f.by === F.by)
+      return FIELDS.every((k) => k === skip || !F[k].length || F[k].includes(valueOfDefect[k](f)))
         && (!F.from || (f.date || '') >= F.from) && (!F.to || (f.date || '') <= F.to)
         && (!F.r1 || b >= Number(F.r1)) && (!F.r2 || a <= Number(F.r2))
         && (!F.dup || dup.has(f.id)) && (!q || `${f.note} ${f.by}`.toLowerCase().includes(q));
     });
+  }
+
+  // Une valeur des listes ou d'un graphique : ajoutee ou retiree de la selection.
+  toggle(field, raw) {
+    const v = field === 'g' ? Number(raw) : raw;
+    const cur = this.F[field];
+    this.F[field] = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
+    this.refresh();
+  }
+
+  clearChip(k) {
+    const F = this.F;
+    if (FIELDS.includes(k)) F[k] = [];
+    if (k === 'rings') F.r1 = F.r2 = '';
+    if (k === 'dates') F.from = F.to = '';
+    if (k === 'q') F.q = '';
+    if (k === 'dup') F.dup = false;
+    this.syncInputs();
+    this.refresh();
+  }
+
+  syncInputs() {
+    const F = this.F;
+    for (const [id, k] of [['dtFrom', 'from'], ['dtTo', 'to'], ['dtR1', 'r1'], ['dtR2', 'r2'], ['dtQ', 'q']]) $(id).value = F[k];
+    $('dtDup').checked = F.dup;
   }
 
   refresh() {
@@ -147,11 +240,19 @@ export class DataTab {
     if (!T) return;
     const list = this.filtered();
     this.list = list;
+    const F = this.F;
+    this.map.band = F.r1 || F.r2 ? [Number(F.r1) || 1, Number(F.r2) || T.total] : null;
     this.map.set(T, list);
     this.map.sel = this.sel;
     this.map.draw();
     const todo = T.defects.filter((f) => !f.verified).length;
     $('dtCount').textContent = tr('dt.count', { n: list.length, t: T.defects.length, v: todo, d: this.dup.size });
+    $('xpChips').innerHTML = chipsHtml(F);
+    $('xpSelN').textContent = tr('xp.selN', { n: list.length, t: T.defects.length });
+    if (this.views.filters) $('xpLists').innerHTML = listsHtml(T, F, (k) => this.filtered(k, this.dup));
+    if (this.views.charts) $('xpCharts').innerHTML = chartsHtml(list, F);
+    if (this.views.overview) this.overview();
+    if (this.views.v3d) this.show3D();
     $('dtRows').innerHTML = list.map((f) => {
       const r = defectRow(f, T);
       const on = f.id === this.sel ? ' class="on"' : '';
@@ -345,7 +446,7 @@ export class DataTab {
   // --- commandes -------------------------------------------------------------------
   bind() {
     const F = this.F;
-    const filters = { dtTunnel: 'tunnel', dtType: 'type', dtStat: 'stat', dtSev: 'g', dtVer: 'ver', dtBy: 'by', dtFrom: 'from', dtTo: 'to', dtR1: 'r1', dtR2: 'r2', dtQ: 'q' };
+    const filters = { dtTunnel: 'tunnel', dtFrom: 'from', dtTo: 'to', dtR1: 'r1', dtR2: 'r2', dtQ: 'q' };
     for (const [id, k] of Object.entries(filters)) {
       $(id).addEventListener(id === 'dtQ' ? 'input' : 'change', (e) => {
         F[k] = e.target.value;
@@ -362,11 +463,69 @@ export class DataTab {
       this.refresh();
     };
     $('dtReset').onclick = () => {
-      Object.assign(F, { type: '', stat: '', g: '', ver: '', by: '', from: '', to: '', r1: '', r2: '', q: '', dup: false });
-      for (const id of Object.keys(filters)) if (id !== 'dtTunnel') $(id).value = '';
-      $('dtDup').checked = false;
+      Object.assign(F, { type: [], stat: [], g: [], ver: [], by: [], from: '', to: '', r1: '', r2: '', q: '', dup: false });
+      this.syncInputs();
       this.refresh();
     };
+    // Listes liees, pastilles et graphiques : un clic filtre tout l'ecran.
+    $('xpLists').addEventListener('click', (e) => {
+      const clear = e.target.closest('[data-clear]');
+      if (clear) return this.clearChip(clear.dataset.clear);
+      const b = e.target.closest('[data-f]');
+      if (b) this.toggle(b.dataset.f, b.dataset.v);
+    });
+    $('xpChips').addEventListener('click', (e) => {
+      const c = e.target.closest('[data-chip]');
+      if (c) this.clearChip(c.dataset.chip);
+    });
+    $('xpCharts').addEventListener('click', (e) => {
+      const g = e.target.closest('[data-f], [data-week]');
+      if (!g) return;
+      if (g.dataset.f) return this.toggle(g.dataset.f, g.dataset.v);
+      const same = F.from === g.dataset.week && F.to === g.dataset.end;
+      F.from = same ? '' : g.dataset.week;
+      F.to = same ? '' : g.dataset.end;
+      this.syncInputs();
+      this.refresh();
+    });
+    // Vue d'ensemble : cliquer ou glisser deplace la carte.
+    const ov = $('xpOverview');
+    const jump = (e) => {
+      const T = this.T;
+      if (!T) return;
+      const b = ov.getBoundingClientRect();
+      const n = Math.max(1, Math.min(T.total, Math.round(1 + ((e.clientX - b.left) / b.width) * T.total)));
+      this.map.center(n);
+    };
+    ov.addEventListener('pointerdown', (e) => {
+      ov.setPointerCapture(e.pointerId);
+      jump(e);
+    });
+    ov.addEventListener('pointermove', (e) => e.buttons && jump(e));
+    // Ouvrir et fermer les zones de l'ecran.
+    $('data').addEventListener('click', (e) => {
+      const x = e.target.closest('[data-close]');
+      if (x) this.setView(x.dataset.close, false);
+    });
+    $('xpViewList').addEventListener('change', (e) => {
+      if (e.target.dataset.v) this.setView(e.target.dataset.v, e.target.checked);
+    });
+    $('xpViewList').addEventListener('click', (e) => {
+      const all = e.target.closest('[data-all]');
+      if (!all) return;
+      for (const k of VIEWS) this.views[k] = all.dataset.all === 'on' || k === 'map' || k === 'table';
+      saveViews(this.views);
+      this.applyViews();
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#xpViews')) $('xpViews').open = false;
+    });
+    $('xp3dModes').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-m3d]');
+      if (!b) return;
+      $('xp3dModes').querySelectorAll('[data-m3d]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      this.v3d.setMode(b.dataset.m3d);
+    });
     $('dtTools').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tool]');
       if (b) {
@@ -463,16 +622,14 @@ export class DataTab {
   // Textes des listes (apres un changement de langue).
   labels() {
     const types = Object.keys(TYPES);
-    $('dtType').innerHTML = `<option value="">${tr('reg.allTypes')}</option>` + types.map((k) => `<option value="${k}">${tr('tool.' + k)}</option>`).join('');
-    $('dtStat').innerHTML = `<option value="">${tr('reg.allStatus')}</option>` + STATUS.map((s) => `<option value="${s}">${tr('st.' + s)}</option>`).join('');
-    $('dtSev').innerHTML = `<option value="">${tr('dt.allSev')}</option>` + [1, 2, 3].map((g) => `<option value="${g}">${tr('sev.' + g)}</option>`).join('');
-    $('dtVer').innerHTML = `<option value="">${tr('dt.allVer')}</option><option value="todo">${tr('dt.todo')}</option><option value="ok">${tr('dt.ok')}</option>`;
+    $('xpViewList').innerHTML = VIEWS.map((k) => `<label class="pp-check"><input type="checkbox" data-v="${k}"${this.views?.[k] ? ' checked' : ''}> ${tr('xp.v.' + k)}</label>`).join('')
+      + `<div class="switch"><button class="btn mini" type="button" data-all="on">${tr('xp.allOn')}</button><button class="btn mini" type="button" data-all="min">${tr('xp.minimal')}</button></div>`;
     $('dtBulkStat').innerHTML = `<option value="">${tr('dt.bulkStat')}</option>` + STATUS.map((s) => `<option value="${s}">${tr('st.' + s)}</option>`).join('');
     $('nT').innerHTML = types.map((k) => `<option value="${k}">${tr('tool.' + k)}</option>`).join('');
     $('nG').innerHTML = [1, 2, 3].map((g) => `<option value="${g}">${tr('sev.' + g)}</option>`).join('');
     $('nS').innerHTML = STATUS.map((s) => `<option value="${s}">${tr('st.' + s)}</option>`).join('');
-    for (const [id, k] of [['dtType', 'type'], ['dtStat', 'stat'], ['dtSev', 'g'], ['dtVer', 'ver']]) $(id).value = this.F[k];
     $('nD').value ||= today();
+    if (this.T && !$('data').hidden) this.refresh();
     $('nT').onchange();
   }
 }

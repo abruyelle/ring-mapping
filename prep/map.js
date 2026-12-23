@@ -1,5 +1,6 @@
 // Carte developpee du PC (onglet Donnees) : meme dessin que l'app Terrain, souris et molette.
-// Consulter : un clic choisit un defaut. Outil de releve : clic (point) ou glisser (fissure, zone).
+// Consulter : un clic choisit un defaut, glisser choisit des anneaux. Outil de releve : clic (point)
+// ou glisser (fissure, zone).
 import { crackLength, wrapDeg } from '../js/geometry.js';
 import { TYPES } from '../js/config.js';
 import { drawStrip } from '../js/draw.js';
@@ -21,7 +22,7 @@ function palette() {
 }
 
 export class RingMap {
-  /** hooks : { pick(defect | null, ring), place(type, pts) } */
+  /** hooks : { pick(defect | null, ring), place(type, pts), brush?(a, b), hover?(p | null), view?() } */
   constructor(scroller, hooks) {
     this.scroller = scroller;
     this.h = hooks;
@@ -37,12 +38,20 @@ export class RingMap {
     this.list = [];
     this.sel = null;
     this.draft = null;
+    this.band = null; // anneaux choisis [a, b], en vert
+    this.brush = null; // glisser en cours : { x, a, b }
+    this.hover = null; // pointeur : { x, y, r, d }
+    this.noClick = false;
     scroller.addEventListener('scroll', () => this.draw(), { passive: true });
     new ResizeObserver(() => this.resize()).observe(scroller);
     const cv = this.canvas;
     cv.addEventListener('pointerdown', (e) => {
-      if (!this.T || this.tool === 'view') return;
+      if (!this.T) return;
       const p = this.pos(e);
+      if (this.tool === 'view') {
+        if (e.button === 0) this.brush = { x: e.clientX, a: Math.floor(p.r), b: Math.floor(p.r), id: e.pointerId };
+        return;
+      }
       e.preventDefault();
       if (TYPES[this.tool].line) {
         this.draft = [p];
@@ -50,11 +59,35 @@ export class RingMap {
       } else this.h.place(this.tool, [p]);
     });
     cv.addEventListener('pointermove', (e) => {
-      if (!this.draft) return;
-      this.draft.push(this.pos(e));
+      if (!this.T) return;
+      const p = this.pos(e);
+      const b = cv.getBoundingClientRect();
+      this.hover = { x: e.clientX - b.left, y: e.clientY - b.top, r: p.r, d: p.d };
+      this.h.hover?.(this.hover);
+      if (this.brush) {
+        if (!this.brush.moved && Math.abs(e.clientX - this.brush.x) > 6) {
+          this.brush.moved = true;
+          cv.setPointerCapture(this.brush.id);
+        }
+        if (this.brush.moved) this.brush.b = Math.floor(p.r);
+      }
+      if (this.draft) this.draft.push(p);
+      this.draw();
+    });
+    cv.addEventListener('pointerleave', () => {
+      this.hover = null;
+      this.h.hover?.(null);
       this.draw();
     });
     cv.addEventListener('pointerup', () => {
+      const br = this.brush;
+      this.brush = null;
+      if (br?.moved) {
+        this.noClick = true;
+        this.h.brush?.(Math.min(br.a, br.b), Math.max(br.a, br.b));
+        this.draw();
+        return;
+      }
       const d = this.draft;
       if (!d) return;
       this.draft = null;
@@ -63,6 +96,10 @@ export class RingMap {
       this.h.place(this.tool, d.filter((_, i) => i % 2 === 0 || i === d.length - 1));
     });
     cv.addEventListener('click', (e) => {
+      if (this.noClick) {
+        this.noClick = false;
+        return;
+      }
       if (!this.T || this.tool !== 'view') return;
       const f = this.pick(e);
       this.h.pick(f, Math.floor(this.pos(e).r));
@@ -138,6 +175,47 @@ export class RingMap {
       fromFt, toFt: fromFt + (w - AXIS) / this.scale, scale: this.scale, x0: AXIS, top: TOP, H, c: this.c,
       selId: this.sel, draft: this.draft,
     });
+    // Anneaux choisis (bande verte) et glisser en cours.
+    const L = T.layout;
+    const sx = (n) => AXIS + L.start[Math.max(1, Math.min(T.total + 1, n))] * this.scale - this.scroller.scrollLeft;
+    const span = this.brush?.moved ? [Math.min(this.brush.a, this.brush.b), Math.max(this.brush.a, this.brush.b)] : this.band;
+    if (span) {
+      const [xa, xb] = [sx(span[0]), sx(span[1] + 1)];
+      ctx.fillStyle = 'rgba(10,138,74,.10)';
+      ctx.fillRect(xa, TOP, xb - xa, H);
+      ctx.fillStyle = '#0A8A4A';
+      ctx.fillRect(xa - 1, TOP, 2, H);
+      ctx.fillRect(xb - 1, TOP, 2, H);
+    }
+    // Reticule et position sous le pointeur.
+    const hv = this.hover;
+    if (hv && hv.x > AXIS && hv.y > TOP && hv.y < TOP + H) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#14191E';
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(hv.x) + 0.5, TOP);
+      ctx.lineTo(Math.round(hv.x) + 0.5, TOP + H);
+      ctx.moveTo(AXIS, Math.round(hv.y) + 0.5);
+      ctx.lineTo(w, Math.round(hv.y) + 0.5);
+      ctx.stroke();
+      ctx.restore();
+      if (this.label) {
+        ctx.font = '600 11px Consolas, monospace';
+        const tw = ctx.measureText(this.label).width + 12;
+        const lx = hv.x + 10 + tw > w ? hv.x - 10 - tw : hv.x + 10;
+        const ly = hv.y + 26 > TOP + H ? hv.y - 26 : hv.y + 8;
+        ctx.fillStyle = '#14191E';
+        ctx.fillRect(lx, ly, tw, 18);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.label, lx + 6, ly + 9.5);
+        ctx.textBaseline = 'alphabetic';
+      }
+    }
     ctx.fillStyle = this.c.bg;
     ctx.fillRect(0, 0, AXIS, TOP + H + 6);
     ctx.font = '500 11px Consolas, monospace';
@@ -150,6 +228,16 @@ export class RingMap {
       ctx.fillStyle = this.c.muted;
       ctx.fillText(b, 6, y + 13);
     });
+    this.h.view?.();
+  }
+
+  /** Anneaux visibles a l'ecran [premier, dernier]. */
+  visible() {
+    const T = this.T;
+    if (!T) return null;
+    const from = this.scroller.scrollLeft / this.scale;
+    const to = from + (this.scroller.clientWidth - AXIS) / this.scale;
+    return [T.layout.ringAtFt(Math.max(0, from)), T.layout.ringAtFt(Math.min(T.layout.length - 0.001, to))];
   }
 
   pos(e) {

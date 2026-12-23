@@ -6,6 +6,7 @@ import { closedOn, periodRange, statsOf } from '../prep/reports.js';
 import { columns, niceTicks } from '../prep/charts.js';
 import { cleanImport } from '../js/project.js';
 import { prefs } from '../js/i18n.js';
+import { chartsHtml, clockText, listState, weekStart, weekly } from '../prep/expert.js';
 
 test('position horaire ou en degres', () => {
   assert.equal(parsePosition('3h'), 90);
@@ -94,4 +95,25 @@ test('import : suivi et verification conformes seulement', () => {
   const r = cleanImport({ rings: [], defects: [ok, bad1, bad2, bad3] }, project);
   assert.deepEqual(r.defects.map((d) => d.id), ['d1']);
   assert.equal(r.rejected, 3);
+});
+
+test('vue experte : position, listes liees, semaines, graphiques cliquables', () => {
+  assert.equal(clockText(200), '6h40');
+  assert.equal(clockText(0), '12h00');
+  assert.equal(clockText(-90), '9h00');
+  assert.equal(clockText(359.9), '12h00');
+  const pool = [{ stat: 'open' }, { stat: 'open' }, { stat: 'repair' }];
+  assert.deepEqual(listState('stat', ['open', 'repair', 'closed'], ['repair'], pool).map((x) => [x.v, x.n, x.state]),
+    [['open', 2, 'ok'], ['repair', 1, 'on'], ['closed', 0, 'off']]);
+  assert.equal(weekStart('2026-12-23'), '2026-12-21');
+  assert.equal(weekStart('2026-12-27'), '2026-12-21');
+  const w = weekly([{ date: '2026-12-22' }, { date: '2026-12-15' }, { date: '2025-01-01' }, {}], 3, new Date('2026-12-23T12:00:00Z'));
+  assert.deepEqual(w, [{ start: '2026-12-07', n: 0 }, { start: '2026-12-14', n: 1 }, { start: '2026-12-21', n: 1 }]);
+  prefs.lang = 'fr';
+  const list = [{ type: 'crack', g: 2, pts: [{ r: 3.5, d: 90 }], date: '2026-12-22' }, { type: 'leak', g: 3, pts: [{ r: 5.5, d: -170 }] }];
+  const html = chartsHtml(list, { g: [3], type: [], from: '', to: '' });
+  assert.equal((html.match(/<figure/g) || []).length, 4);
+  assert.match(html, /data-f="g" data-v="3"/);
+  assert.match(html, /data-f="type" data-v="crack"/);
+  assert.match(html, /#0A8A4A/); // G3 choisie : barre en vert
 });

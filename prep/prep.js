@@ -18,7 +18,7 @@ useDatabase('ring-mapping-prep');
 addStrings(FR, EN);
 addStrings(FR2, EN2);
 
-const APP_VERSION = 'p8'; // garder en phase avec VERSION dans prep/sw.js
+const APP_VERSION = 'p9'; // garder en phase avec VERSION dans prep/sw.js
 const HISTORY = 40;
 const RECENT = 25;
 const $ = (id) => document.getElementById(id);
@@ -73,6 +73,7 @@ async function refresh() {
   $('welcome').hidden = !!P;
   $('ppTabs').hidden = !P;
   for (const id of ['board', 'data', 'reports']) $(id).hidden = !P || TAB !== id;
+  $('prep').classList.toggle('xp-wide', !!P && TAB === 'data');
   $('bEdit').hidden = !P;
   $('project').hidden = !PROJECTS.length;
   $('project').innerHTML = PROJECTS.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
@@ -111,6 +112,7 @@ async function showTab(id) {
   TAB = id;
   document.querySelectorAll('#ppTabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
   for (const x of ['board', 'data', 'reports']) $(x).hidden = !P || x !== id;
+  $('prep').classList.toggle('xp-wide', !!P && id === 'data');
   if (!P) return;
   if (id === 'board') {
     tunnelTable();
